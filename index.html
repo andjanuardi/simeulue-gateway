@@ -1,701 +1,600 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Simeulue Digital Gateway</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={theme:{extend:{colors:{ocean:'#003366','ocean-d':'#001a33',turquoise:'#40E0D0',sand:'#FDF5E6',danger:'#FF4757'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>
-:root{--bg:#001a33;--glass:rgba(0,26,51,0.7);--glass2:rgba(253,245,230,0.1);--glass-border:rgba(64,224,208,0.15);--text:#FDF5E6;--text-dim:rgba(253,245,230,0.55);--accent:#40E0D0;--danger:#FF4757;--radius:16px;--nav-h:64px;--status-h:44px}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#000;font-family:'Plus Jakarta Sans',sans-serif}
-#app{position:relative;width:100vw;height:100vh;height:100dvh;background:var(--bg);overflow:hidden}
-@media(min-width:500px){body{display:flex;justify-content:center;align-items:center;background:linear-gradient(135deg,#000510,#001020)}#app{width:393px;height:852px;border-radius:44px;border:6px solid #0a1628;box-shadow:0 0 0 2px #1a2a44,0 40px 80px rgba(0,0,0,.6),0 0 100px rgba(64,224,208,.04)}}
-#status-bar{position:absolute;top:0;left:0;right:0;height:var(--status-h);z-index:100;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;color:var(--text);font-size:12px;font-weight:600}
-.screen{position:absolute;top:var(--status-h);left:0;right:0;bottom:var(--nav-h);overflow-y:auto;overflow-x:hidden;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;transform:translateY(6px);scrollbar-width:none}
-.screen::-webkit-scrollbar{display:none}
-.screen.active{opacity:1;pointer-events:auto;transform:translateY(0)}
-#screen-map{overflow:hidden}
-#map-container{position:absolute;inset:0;z-index:1}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:var(--radius)}
-.glass2{background:var(--glass2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(253,245,230,.1);border-radius:var(--radius)}
-.glass-warm{background:rgba(64,224,208,0.12);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(64,224,208,.25);border-radius:var(--radius)}
-#search-bar{position:absolute;top:8px;left:12px;right:12px;z-index:20;display:flex;gap:8px;align-items:center;padding:10px 14px}
-#search-bar input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:14px;font-family:inherit}
-#search-bar input::placeholder{color:var(--text-dim)}
-#filter-chips{position:absolute;top:62px;left:12px;right:12px;z-index:20;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-#filter-chips::-webkit-scrollbar{display:none}
-.chip{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;border:1px solid rgba(64,224,208,.15);background:rgba(0,26,51,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--text-dim);white-space:nowrap}
-.chip.active{background:rgba(64,224,208,.18);color:#40E0D0;border-color:rgba(64,224,208,.5)}
-.chip i{margin-right:3px}
-#map-controls{position:absolute;right:12px;bottom:20px;z-index:20;display:flex;flex-direction:column;gap:8px}
-.map-btn{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);font-size:15px;transition:all .15s}
-.map-btn:active{transform:scale(.9)}
-.custom-pin{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);box-shadow:0 3px 12px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.4);transition:transform .2s}
-.custom-pin:hover{transform:rotate(-45deg) scale(1.15)}
-.custom-pin i{transform:rotate(45deg);font-size:14px;color:#fff}
-.pin-tourism{background:linear-gradient(135deg,#40E0D0,#20B2AA)}
-.pin-accommodation{background:linear-gradient(135deg,#6495ED,#4169E1)}
-.pin-culinary{background:linear-gradient(135deg,#FF8C42,#e67e22)}
-.pin-service{background:linear-gradient(135deg,#9B59B6,#8E44AD)}
-#pin-overlay{position:absolute;inset:0;z-index:25;display:none}
-#pin-overlay.show{display:block}
-#pin-sheet{position:absolute;bottom:0;left:0;right:0;z-index:30;transform:translateY(100%);transition:transform .4s cubic-bezier(.32,.72,0,1);padding:0 10px 12px}
-#pin-sheet.open{transform:translateY(0)}
-#pin-sheet .handle{width:36px;height:4px;border-radius:2px;background:rgba(253,245,230,.25);margin:6px auto 8px;cursor:pointer}
-.pin-card{padding:14px;overflow:hidden;max-height:60vh;overflow-y:auto;scrollbar-width:none}
-.pin-card::-webkit-scrollbar{display:none}
-.pin-card-img{width:100%;height:150px;border-radius:12px;object-fit:cover;margin-bottom:10px}
-.pin-card h3{font-size:17px;font-weight:800;color:var(--text);margin-bottom:2px}
-.pin-card .pin-desc{font-size:13px;color:rgba(253,245,230,.7);line-height:1.5;margin-bottom:12px}
-.pin-actions{display:flex;gap:8px}
-.pin-actions button{flex:1;padding:10px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;border:none;transition:all .15s}
-.pin-actions button:active{transform:scale(.96)}
-.btn-nav{background:linear-gradient(135deg,#40E0D0,#20B2AA);color:#001a33}
-.btn-save{background:rgba(253,245,230,.08);border:1px solid rgba(253,245,230,.12)!important;color:var(--text)}
-.btn-call{background:rgba(255,71,87,.15);border:1px solid rgba(255,71,87,.3)!important;color:#FF4757}
-.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
-.badge-tourism{background:rgba(64,224,208,.15);color:#40E0D0}
-.badge-accommodation{background:rgba(100,149,237,.15);color:#6495ED}
-.badge-culinary{background:rgba(255,140,66,.15);color:#FF8C42}
-.badge-service{background:rgba(155,89,182,.15);color:#9B59B6}
-.badge-culture{background:rgba(64,224,208,.15);color:#40E0D0}
-.badge-heritage{background:rgba(155,89,182,.15);color:#9B59B6}
-#nav-panel{position:absolute;top:0;left:0;right:0;bottom:0;z-index:40;display:none;flex-direction:column}
-#nav-panel.open{display:flex}
-#nav-header{padding:14px 16px 12px;display:flex;align-items:center;gap:12px}
-#nav-header .nav-back{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(253,245,230,.08);color:var(--text);font-size:14px;border:none}
-#nav-header .nav-dest{font-size:15px;font-weight:800;color:var(--text)}
-#nav-header .nav-dist{font-size:12px;color:#40E0D0;font-weight:600}
-#nav-map{flex:1;position:relative}
-#nav-map .leaflet-container{height:100%!important;width:100%!important}
-#nav-bottom{padding:14px 16px 20px}
-#nav-steps{max-height:140px;overflow-y:auto;margin-bottom:12px;scrollbar-width:none}
-.nav-step{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(64,224,208,.06)}
-.nav-step:last-child{border-bottom:none}
-.nav-step .step-icon{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
-.nav-step .step-text{font-size:12px;color:rgba(253,245,230,.8);line-height:1.4}
-#nav-start-btn{width:100%;padding:14px;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;border:none;background:linear-gradient(135deg,#40E0D0,#20B2AA);color:#001a33;transition:transform .15s}
-#nav-start-btn:active{transform:scale(.97)}
-#nav-cancel-btn{width:100%;padding:12px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.25);color:#FF4757;margin-top:8px;transition:transform .15s}
-#nav-cancel-btn:active{transform:scale(.97)}
-#bottom-nav{position:absolute;bottom:0;left:0;right:0;height:var(--nav-h);z-index:50;display:flex;align-items:center;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom);background:rgba(0,26,51,.88);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid rgba(64,224,208,.08)}
-.nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 8px;position:relative;transition:transform .15s}
-.nav-item:active{transform:scale(.92)}
-.nav-item i{font-size:17px;color:var(--text-dim);transition:color .2s}
-.nav-item span{font-size:8px;font-weight:600;color:var(--text-dim);transition:color .2s}
-.nav-item.active i{color:#40E0D0}
-.nav-item.active span{color:#40E0D0}
-.nav-item.active::after{content:'';position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:20px;height:2px;background:#40E0D0;border-radius:2px}
-.lang-toggle{display:flex;gap:2px;background:rgba(253,245,230,.06);border-radius:8px;padding:2px}
-.lang-btn{padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;border:none;background:transparent;color:var(--text-dim);cursor:pointer;transition:all .2s;font-family:inherit}
-.lang-btn.active{background:rgba(64,224,208,.2);color:#40E0D0}
-.home-hero{position:relative;height:220px;overflow:hidden}
-.home-hero img{width:100%;height:100%;object-fit:cover;transition:transform 8s ease}
-.home-hero:hover img{transform:scale(1.05)}
-.home-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,26,51,.95) 0%,rgba(0,26,51,.4) 50%,rgba(0,26,51,.15) 100%);display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
-.home-hero-overlay h1{font-size:28px;font-weight:900;color:var(--text);line-height:1.1}
-.home-hero-overlay p{font-size:13px;color:rgba(64,224,208,.9);font-weight:600;margin-top:4px}
-.home-hero::after{content:'';position:absolute;bottom:0;left:0;right:0;height:60px;background:linear-gradient(to top,var(--bg),transparent);z-index:1;pointer-events:none}
-.home-section{padding:0 16px;margin-top:20px}
-.home-section-title{font-size:16px;font-weight:800;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px}
-.home-section-title i{color:#40E0D0;font-size:14px}
-.home-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:4px}
-.stat-card{padding:12px 8px;text-align:center;border-radius:var(--radius);transition:transform .2s}
-.stat-card:active{transform:scale(.96)}
-.stat-card .stat-val{font-size:20px;font-weight:900;color:#40E0D0}
-.stat-card .stat-label{font-size:9px;font-weight:600;color:var(--text-dim);margin-top:2px;line-height:1.2}
-.home-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.quick-card{padding:14px;border-radius:var(--radius);cursor:pointer;transition:transform .15s,box-shadow .2s;display:flex;align-items:center;gap:10px}
-.quick-card:active{transform:scale(.97)}
-.quick-card .qc-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
-.quick-card .qc-text h4{font-size:12px;font-weight:700;color:var(--text)}
-.quick-card .qc-text p{font-size:10px;color:var(--text-dim);margin-top:1px}
-.culture-scroll,.food-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
-.culture-scroll::-webkit-scrollbar,.food-scroll::-webkit-scrollbar{display:none}
-.culture-card{flex-shrink:0;width:200px;border-radius:var(--radius);overflow:hidden;transition:transform .2s}
-.culture-card:active{transform:scale(.97)}
-.culture-card img{width:100%;height:120px;object-fit:cover}
-.culture-card-body{padding:10px}
-.culture-card-body h4{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
-.culture-card-body p{font-size:11px;color:var(--text-dim);line-height:1.4}
-.culture-card .card-type-tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:8px;font-weight:700;margin-bottom:4px}
-.card-type-culture{background:rgba(64,224,208,.15);color:#40E0D0}
-.card-type-heritage{background:rgba(155,89,182,.15);color:#9B59B6}
-.food-card{flex-shrink:0;width:160px;border-radius:var(--radius);overflow:hidden;position:relative;transition:transform .2s}
-.food-card:active{transform:scale(.97)}
-.food-card img{width:100%;height:120px;object-fit:cover}
-.food-card-body{padding:8px 10px 10px}
-.food-card-body h4{font-size:12px;font-weight:700;color:var(--text);line-height:1.2}
-.food-card-body p{font-size:10px;color:var(--text-dim);margin-top:3px;line-height:1.3}
-.food-card .food-tag{position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:7px;font-size:9px;font-weight:700;background:rgba(0,26,51,.75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#FF8C42;border:1px solid rgba(255,140,66,.2)}
-.trivia-list{display:flex;flex-direction:column;gap:8px}
-.trivia-item{padding:12px;border-radius:var(--radius);display:flex;gap:10px;align-items:flex-start;transition:transform .15s}
-.trivia-item:active{transform:scale(.98)}
-.trivia-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
-.trivia-text h4{font-size:12px;font-weight:700;color:var(--text)}
-.trivia-text p{font-size:11px;color:var(--text-dim);margin-top:2px;line-height:1.4}
-.itin-header{padding:16px}
-.itin-header h1{font-size:22px;font-weight:900;color:var(--text)}
-.itin-header p{font-size:12px;color:var(--text-dim);margin-top:2px}
-.itin-actions{display:flex;gap:8px;margin-top:12px}
-.itin-action-btn{flex:1;padding:10px;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;border:none;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px}
-.itin-action-btn:active{transform:scale(.96)}
-.itin-action-primary{background:linear-gradient(135deg,#40E0D0,#20B2AA);color:#001a33}
-.itin-action-secondary{background:rgba(253,245,230,.08);border:1px solid rgba(253,245,230,.1);color:var(--text)}
-.itin-dates{display:flex;gap:6px;margin-top:12px}
-.itin-date{padding:6px 14px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(64,224,208,.12);color:var(--text-dim);background:transparent;transition:all .2s;font-family:inherit}
-.itin-date.active{background:rgba(64,224,208,.15);color:#40E0D0;border-color:rgba(64,224,208,.4)}
-.timeline{padding:0 16px 16px;position:relative}
-.timeline::before{content:'';position:absolute;left:29px;top:0;bottom:16px;width:2px;background:rgba(64,224,208,.1)}
-.tl-item{display:flex;gap:12px;margin-bottom:14px;position:relative}
-.tl-node{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;z-index:2;font-size:9px}
-.tl-content{flex:1;padding:12px;border-radius:var(--radius)}
-.tl-time{font-size:10px;font-weight:700;color:#40E0D0;margin-bottom:3px}
-.tl-title{font-size:13px;font-weight:700;color:var(--text)}
-.tl-desc{font-size:11px;color:var(--text-dim);margin-top:3px;line-height:1.4}
-.tl-cost{font-size:12px;font-weight:700;color:#40E0D0;margin-top:6px}
-#budget-widget{position:sticky;bottom:0;margin:0 16px 16px;padding:14px;z-index:10}
-.bw-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.bw-label{font-size:11px;color:var(--text-dim)}
-.bw-value{font-size:13px;font-weight:700;color:var(--text)}
-.bw-total{font-size:20px;font-weight:900;color:#40E0D0}
-.bw-toggle{display:flex;gap:4px;margin-top:8px}
-.curr-btn{padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;border:1px solid rgba(64,224,208,.15);background:transparent;color:var(--text-dim);cursor:pointer;transition:all .2s;font-family:inherit}
-.curr-btn.active{background:rgba(64,224,208,.2);color:#40E0D0;border-color:#40E0D0}
-#trip-modal{position:absolute;inset:0;z-index:60;display:none;flex-direction:column;background:rgba(0,26,51,.95);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-#trip-modal.open{display:flex}
-.trip-header{padding:16px;display:flex;align-items:center;gap:12px}
-.trip-header h2{flex:1;font-size:18px;font-weight:800;color:var(--text)}
-.trip-close{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(253,245,230,.08);color:var(--text);font-size:14px;border:none}
-.trip-body{flex:1;overflow-y:auto;padding:0 16px 16px;scrollbar-width:none}
-.trip-body::-webkit-scrollbar{display:none}
-.trip-section{margin-bottom:20px}
-.trip-section h3{font-size:14px;font-weight:700;color:var(--text);margin-bottom:10px}
-.trip-prefs{display:flex;flex-wrap:wrap;gap:8px}
-.trip-pref{padding:8px 14px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(64,224,208,.15);color:var(--text-dim);background:transparent;transition:all .2s;font-family:inherit}
-.trip-pref.selected{background:rgba(64,224,208,.2);color:#40E0D0;border-color:#40E0D0}
-.trip-days-select{display:flex;gap:8px}
-.trip-day-opt{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;cursor:pointer;border:1px solid rgba(64,224,208,.15);color:var(--text-dim);background:transparent;transition:all .2s;font-family:inherit}
-.trip-day-opt.selected{background:rgba(64,224,208,.2);color:#40E0D0;border-color:#40E0D0}
-.trip-generate{width:100%;padding:14px;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;border:none;background:linear-gradient(135deg,#40E0D0,#20B2AA);color:#001a33;margin-top:8px;transition:transform .15s}
-.trip-generate:active{transform:scale(.97)}
-.trip-result{display:none}
-.trip-result.show{display:block}
-.trip-result-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:12px;border-radius:var(--radius)}
-.trip-result-header i{font-size:24px;color:#40E0D0}
-.trip-result-header h4{font-size:15px;font-weight:800;color:var(--text)}
-.trip-result-header p{font-size:11px;color:var(--text-dim);margin-top:2px}
-.trip-apply-btn{width:100%;padding:12px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;border:none;background:rgba(64,224,208,.15);border:1px solid rgba(64,224,208,.3);color:#40E0D0;margin-top:12px;transition:transform .15s}
-.trip-apply-btn:active{transform:scale(.97)}
-.svc-header{padding:16px}
-.svc-header h1{font-size:22px;font-weight:900;color:var(--text)}
-.svc-tabs{display:flex;gap:6px;padding:0 16px;margin-bottom:14px}
-.svc-tab{flex:1;text-align:center;padding:9px;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid rgba(64,224,208,.1);color:var(--text-dim);background:transparent;transition:all .2s;font-family:inherit}
-.svc-tab.active{background:rgba(64,224,208,.12);color:#40E0D0;border-color:rgba(64,224,208,.35)}
-.svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 16px}
-.svc-card{border-radius:var(--radius);overflow:hidden;position:relative;transition:transform .15s}
-.svc-card:active{transform:scale(.97)}
-.svc-card-img{width:100%;height:100px;object-fit:cover}
-.svc-card-body{padding:8px 10px 10px}
-.svc-card-body h4{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;line-height:1.3}
-.svc-card .dist-badge{position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:7px;font-size:9px;font-weight:700;background:rgba(0,26,51,.75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#40E0D0;border:1px solid rgba(64,224,208,.2)}
-.transport-card{padding:12px;border-radius:var(--radius);margin:0 16px 10px;display:flex;align-items:center;gap:12px;transition:transform .15s}
-.transport-card:active{transform:scale(.98)}
-.tc-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
-.tc-info{flex:1}
-.tc-info h4{font-size:13px;font-weight:700;color:var(--text)}
-.tc-info .tc-schedule{font-size:11px;color:var(--text-dim);margin-top:2px}
-.tc-price{font-size:14px;font-weight:800;color:#40E0D0;white-space:nowrap}
-.emg-hero{padding:16px;text-align:center}
-.emg-hero h1{font-size:22px;font-weight:900;color:var(--text)}
-.emg-btn-main{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 32px);margin:10px 16px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#FF4757,#c0392b);border:none;color:#fff;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;box-shadow:0 6px 24px rgba(255,71,87,.25);transition:transform .15s}
-.emg-btn-main:active{transform:scale(.97)}
-.emg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;margin-top:14px}
-.emg-card{padding:14px 10px;border-radius:var(--radius);text-align:center;cursor:pointer;transition:transform .15s}
-.emg-card:active{transform:scale(.96)}
-.emg-card i{font-size:26px;margin-bottom:6px;display:block}
-.emg-card h4{font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px}
-.emg-card p{font-size:10px;color:var(--text-dim)}
-.info-section{padding:16px;margin-top:4px}
-.info-section h3{font-size:15px;font-weight:800;color:var(--text);margin-bottom:10px}
-.info-card{padding:12px;border-radius:var(--radius);margin-bottom:8px}
-.info-card h4{font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px}
-.info-card p{font-size:11px;color:var(--text-dim);line-height:1.5}
-#splash{position:absolute;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#001a33,#003366);opacity:1;transition:opacity .6s ease;overflow:hidden}
-#splash.fade{opacity:0;pointer-events:none}
-#splash .logo-ring{width:72px;height:72px;border-radius:50%;border:3px solid rgba(64,224,208,.25);display:flex;align-items:center;justify-content:center;animation:pr 2s ease-in-out infinite;position:relative}
-#splash .logo-ring::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(64,224,208,.08);animation:pr 2s ease-in-out infinite .3s}
-@keyframes pr{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.6}}
-#splash .wave-bg{position:absolute;bottom:0;left:0;right:0;height:40%;pointer-events:none}
-#splash .wave-bg svg{position:absolute;bottom:0;width:200%;height:100%;animation:waveSlide 6s linear infinite}
-@keyframes waveSlide{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-#splash h2{font-size:18px;font-weight:800;color:var(--text);margin-top:16px;text-align:center;letter-spacing:-.5px;position:relative;z-index:2}
-#splash p{font-size:11px;color:var(--text-dim);margin-top:4px;position:relative;z-index:2}
-#toast{position:fixed;top:56px;left:50%;transform:translateX(-50%) translateY(-80px);z-index:999;padding:8px 18px;border-radius:10px;font-size:12px;font-weight:600;color:var(--text);transition:transform .35s cubic-bezier(.32,.72,0,1);white-space:nowrap}
-#toast.show{transform:translateX(-50%) translateY(0)}
-.ambient-orb{position:absolute;border-radius:50%;pointer-events:none;filter:blur(60px);opacity:.15;animation:orbFloat 12s ease-in-out infinite}
-@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(15px,-20px) scale(1.1)}66%{transform:translate(-10px,15px) scale(.95)}}
-.leaflet-control-zoom{display:none!important}
-.leaflet-control-attribution{font-size:7px!important;background:rgba(255,255,255,.7)!important;color:#666!important;border-radius:4px 0 0 0!important}
-.leaflet-control-attribution a{color:#003366!important}
-@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style>
-</head>
-<body>
-<div id="app">
-  <div id="splash">
-    <div class="wave-bg">
-      <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path fill="rgba(64,224,208,0.08)" d="M0,224L48,213.3C96,203,192,181,288,186.7C384,192,480,224,576,218.7C672,213,768,171,864,165.3C960,160,1056,192,1152,197.3C1248,203,1344,181,1392,170.7L1440,160L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"/></svg>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <title>Simeulue Digital Gateway</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ocean: "#003366",
+              "ocean-d": "#001a33",
+              turquoise: "#40E0D0",
+              sand: "#FDF5E6",
+              danger: "#FF4757",
+            },
+            fontFamily: { sans: ["Plus Jakarta Sans", "sans-serif"] },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="splash">
+      <div class="wave-bg">
+        <svg viewBox="0 0 1440 320" preserveAspectRatio="none">
+          <path
+            fill="rgba(64,224,208,0.08)"
+            d="M0,224L48,213.3C96,203,192,181,288,186.7C384,192,480,224,576,218.7C672,213,768,171,864,165.3C960,160,1056,192,1152,197.3C1248,203,1344,181,1392,170.7L1440,160L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"
+          />
+        </svg>
+      </div>
+      <div class="logo-ring">
+        <i
+          class="fa-solid fa-water"
+          style="font-size: 28px; color: #40e0d0"
+        ></i>
+      </div>
+      <h2 data-i18n="appName">Simeulue Digital Gateway</h2>
+      <p data-i18n="tagline">Your Island Adventure Starts Here</p>
     </div>
-    <div class="logo-ring"><i class="fa-solid fa-water" style="font-size:28px;color:#40E0D0"></i></div>
-    <h2 data-i18n="appName">Simeulue Digital Gateway</h2>
-    <p data-i18n="tagline">Your Island Adventure Starts Here</p>
-  </div>
-  <div id="status-bar"><span id="clock">9:41</span><div style="display:flex;gap:8px;align-items:center"><div class="lang-toggle"><button class="lang-btn active" data-lang="id">ID</button><button class="lang-btn" data-lang="en">EN</button></div><i class="fa-solid fa-signal" style="font-size:10px"></i><i class="fa-solid fa-wifi" style="font-size:10px"></i><i class="fa-solid fa-battery-full" style="font-size:12px"></i></div></div>
 
-  <section id="screen-home" class="screen active" aria-label="Home">
-    <div class="ambient-orb" style="width:180px;height:180px;background:#40E0D0;top:30%;left:-40px;animation-delay:0s"></div>
-    <div class="ambient-orb" style="width:120px;height:120px;background:#6495ED;top:60%;right:-30px;animation-delay:-4s"></div>
-    <div class="home-hero"><img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&h=500&fit=crop" alt="Simeulue"><div class="home-hero-overlay"><h1 data-i18n="homeTitle">Simeulue</h1><p data-i18n="homeSubtitle">The Hidden Pearl of the Indian Ocean</p></div></div>
-    <div class="home-section"><div class="home-stats" id="home-stats"></div></div>
-    <div class="home-section"><div class="home-section-title"><i class="fa-solid fa-compass"></i><span data-i18n="quickExplore">Quick Explore</span></div><div class="home-quick" id="home-quick"></div></div>
-    <div class="home-section"><div class="home-section-title"><i class="fa-solid fa-mosque"></i><span data-i18n="cultureTitle">Culture & Heritage</span></div><div class="culture-scroll" id="home-culture"></div></div>
-    <div class="home-section"><div class="home-section-title"><i class="fa-solid fa-bowl-food"></i><span data-i18n="foodTitle">Local Cuisine</span></div><div class="food-scroll" id="home-food"></div></div>
-    <div class="home-section"><div class="home-section-title"><i class="fa-solid fa-lightbulb"></i><span data-i18n="triviaTitle">Island Trivia</span></div><div class="trivia-list" id="home-trivia"></div></div>
-    <div style="height:24px"></div>
-  </section>
+    <div id="status-bar">
+      <span id="clock">10:52</span>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <div class="lang-toggle">
+          <button class="lang-btn active" data-lang="id">ID</button
+          ><button class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <i class="fa-solid fa-signal" style="font-size: 10px"></i
+        ><i class="fa-solid fa-wifi" style="font-size: 10px"></i
+        ><i class="fa-solid fa-battery-full" style="font-size: 12px"></i>
+      </div>
+    </div>
 
-  <section id="screen-map" class="screen" aria-label="Map">
-    <div id="map-container"></div>
-    <div id="search-bar" class="glass"><i class="fa-solid fa-magnifying-glass" style="color:var(--text-dim);font-size:13px"></i><input type="text" data-i18n-placeholder="searchPlaceholder" placeholder="Search Simeulue..." id="search-input" aria-label="Search"><i class="fa-solid fa-sliders" style="color:#40E0D0;font-size:13px;cursor:pointer" id="btn-filter-toggle"></i></div>
-    <div id="filter-chips"><div class="chip active" data-filter="all"><i class="fa-solid fa-layer-group"></i> <span data-i18n="filterAll">All</span></div><div class="chip" data-filter="tourism"><i class="fa-solid fa-umbrella-beach"></i> <span data-i18n="filterTourism">Tourism</span></div><div class="chip" data-filter="accommodation"><i class="fa-solid fa-bed"></i> <span data-i18n="filterAccommodation">Stay</span></div><div class="chip" data-filter="culinary"><i class="fa-solid fa-utensils"></i> <span data-i18n="filterCulinary">Culinary</span></div><div class="chip" data-filter="service"><i class="fa-solid fa-building-columns"></i> <span data-i18n="filterService">Services</span></div></div>
-    <div id="map-controls"><div class="map-btn glass" id="btn-layer" title="Toggle Layer"><i class="fa-solid fa-map"></i></div><div class="map-btn glass" id="btn-locate" title="My Location"><i class="fa-solid fa-location-crosshairs"></i></div><div class="map-btn glass" id="btn-reset" title="Reset View"><i class="fa-solid fa-compass"></i></div></div>
-    <div id="pin-overlay"></div>
-    <div id="pin-sheet"><div class="handle" id="pin-sheet-handle"></div><div class="pin-card glass2" id="pin-card-content"><img class="pin-card-img" id="pin-img" src="" alt=""><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap"><span class="badge" id="pin-badge"></span><span style="font-size:10px;color:var(--text-dim)" id="pin-distance"></span></div><h3 id="pin-name"></h3><p class="pin-desc" id="pin-desc"></p><div class="pin-actions"><button class="btn-nav" id="pin-navigate"><i class="fa-solid fa-diamond-turn-right" style="margin-right:4px"></i><span data-i18n="btnNavigate">Navigate</span></button><button class="btn-save" id="pin-save"><i class="fa-regular fa-bookmark" style="margin-right:4px"></i><span data-i18n="btnSave">Save</span></button></div><div class="pin-actions" style="margin-top:6px" id="pin-call-row" hidden><button class="btn-call" id="pin-call" style="flex:1"><i class="fa-solid fa-phone" style="margin-right:4px"></i><span data-i18n="btnCall">Call</span></button></div></div></div>
-    <div id="nav-panel"><div id="nav-header" class="glass"><button class="nav-back" id="nav-close"><i class="fa-solid fa-arrow-left"></i></button><div class="nav-info"><div class="nav-dest" id="nav-dest-name"></div><div class="nav-dist" id="nav-dest-dist"></div></div><div style="text-align:right"><div style="font-size:18px;font-weight:900;color:#40E0D0" id="nav-eta"></div><div style="font-size:10px;color:var(--text-dim)" data-i18n="eta">ETA</div></div></div><div id="nav-map"></div><div id="nav-bottom" class="glass"><div id="nav-steps"></div><button id="nav-start-btn" data-i18n="startNav">Start Navigation</button><button id="nav-cancel-btn" data-i18n="cancelNav">Cancel</button></div></div>
-  </section>
+    <!-- HOME SCREEN -->
+    <section id="screen-home" class="screen active" aria-label="Home">
+      <div
+        class="ambient-orb"
+        style="
+          width: 180px;
+          height: 180px;
+          background: #40e0d0;
+          top: 30%;
+          left: -40px;
+          animation-delay: 0s;
+        "
+      ></div>
+      <div
+        class="ambient-orb"
+        style="
+          width: 120px;
+          height: 120px;
+          background: #6495ed;
+          top: 60%;
+          right: -30px;
+          animation-delay: -4s;
+        "
+      ></div>
+      <div class="home-hero" id="home-hero"></div>
+      <div class="hero-dots" id="hero-dots"></div>
+      <div id="weather-bar" class="glass2"></div>
+      <div class="home-section">
+        <div class="home-stats" id="home-stats"></div>
+      </div>
+      <div class="home-section">
+        <div class="home-section-title">
+          <i class="fa-solid fa-compass"></i
+          ><span data-i18n="quickExplore">Quick Explore</span>
+        </div>
+        <div class="home-quick" id="home-quick"></div>
+      </div>
+      <div class="home-section">
+        <div class="home-section-title">
+          <i class="fa-solid fa-mosque"></i
+          ><span data-i18n="cultureTitle">Culture & Heritage</span>
+        </div>
+        <div class="culture-scroll" id="home-culture"></div>
+      </div>
+      <div class="home-section">
+        <div class="home-section-title">
+          <i class="fa-solid fa-bowl-food"></i
+          ><span data-i18n="foodTitle">Local Cuisine</span>
+        </div>
+        <div class="food-scroll" id="home-food"></div>
+      </div>
+      <div class="home-section">
+        <div class="home-section-title">
+          <i class="fa-solid fa-lightbulb"></i
+          ><span data-i18n="triviaTitle">Island Trivia</span>
+        </div>
+        <div class="trivia-list" id="home-trivia"></div>
+      </div>
+      <div style="height: 24px"></div>
+    </section>
 
-  <section id="screen-itinerary" class="screen" aria-label="Itinerary">
-    <div class="itin-header"><h1 data-i18n="itineraryTitle">Trip Planner</h1><p data-i18n="itinerarySubtitle">3 Days in Simeulue</p><div class="itin-actions"><button class="itin-action-btn itin-action-primary" id="btn-recommend"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="getRecommendation">Get Recommendation</span></button><button class="itin-action-btn itin-action-secondary" id="btn-create-trip"><i class="fa-solid fa-plus"></i> <span data-i18n="createTrip">Create Trip</span></button></div><div class="itin-dates"><button class="itin-date active" data-day="1">Day 1</button><button class="itin-date" data-day="2">Day 2</button><button class="itin-date" data-day="3">Day 3</button></div></div>
-    <div class="timeline" id="timeline"></div>
-    <div id="budget-widget" class="glass2"><div class="bw-row"><span class="bw-label" data-i18n="activities">Activities</span><span class="bw-value" id="bw-act">0</span></div><div class="bw-row"><span class="bw-label" data-i18n="subtotal">Subtotal</span><span class="bw-value" id="bw-sub">IDR 0</span></div><div style="height:1px;background:rgba(64,224,208,.08);margin:6px 0"></div><div class="bw-row"><span class="bw-label" data-i18n="totalBudget">Total Budget</span><span class="bw-total" id="bw-total">IDR 0</span></div><div class="bw-toggle"><button class="curr-btn active" data-curr="IDR">IDR</button><button class="curr-btn" data-curr="USD">USD</button></div></div>
-    <div id="trip-modal"><div class="trip-header"><button class="trip-close" id="trip-close"><i class="fa-solid fa-xmark"></i></button><h2 data-i18n="tripBuilderTitle">Build Your Trip</h2></div><div class="trip-body"><div class="trip-section"><h3 data-i18n="tripInterests">Your Interests</h3><div class="trip-prefs" id="trip-prefs"></div></div><div class="trip-section"><h3 data-i18n="tripDuration">Trip Duration</h3><div class="trip-days-select" id="trip-days"></div></div><div class="trip-section"><h3 data-i18n="tripBudget">Budget Level</h3><div class="trip-prefs" id="trip-budgets"></div></div><button class="trip-generate" id="trip-generate"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:6px"></i><span data-i18n="generateTrip">Generate My Trip</span></button><div class="trip-result" id="trip-result"><div class="trip-result-header glass-warm"><i class="fa-solid fa-wand-magic-sparkles"></i><div><h4 id="trip-result-title"></h4><p id="trip-result-sub"></p></div></div><div id="trip-result-timeline"></div><button class="trip-apply-btn" id="trip-apply"><i class="fa-solid fa-check" style="margin-right:4px"></i><span data-i18n="applyTrip">Apply This Trip</span></button></div></div></div>
-  </section>
+    <!-- MAP SCREEN -->
+    <section id="screen-map" class="screen" aria-label="Map">
+      <div id="map-container"></div>
+      <div id="search-bar" class="glass">
+        <i
+          class="fa-solid fa-magnifying-glass"
+          style="color: var(--text-dim); font-size: 13px"
+        ></i
+        ><input
+          type="text"
+          data-i18n-placeholder="searchPlaceholder"
+          placeholder="Search Simeulue..."
+          id="search-input"
+          aria-label="Search"
+          autocomplete="off"
+        /><i
+          class="fa-solid fa-sliders"
+          style="color: #40e0d0; font-size: 13px; cursor: pointer"
+          id="btn-filter-toggle"
+        ></i>
+      </div>
+      <div id="search-dropdown" class="glass"></div>
+      <div id="filter-chips">
+        <div class="chip active" data-filter="all">
+          <i class="fa-solid fa-layer-group"></i>
+          <span data-i18n="filterAll">All</span>
+        </div>
+        <div class="chip" data-filter="tourism">
+          <i class="fa-solid fa-umbrella-beach"></i>
+          <span data-i18n="filterTourism">Tourism</span>
+        </div>
+        <div class="chip" data-filter="accommodation">
+          <i class="fa-solid fa-bed"></i>
+          <span data-i18n="filterAccommodation">Stay</span>
+        </div>
+        <div class="chip" data-filter="culinary">
+          <i class="fa-solid fa-utensils"></i>
+          <span data-i18n="filterCulinary">Culinary</span>
+        </div>
+        <div class="chip" data-filter="service">
+          <i class="fa-solid fa-building-columns"></i>
+          <span data-i18n="filterService">Services</span>
+        </div>
+      </div>
+      <div id="map-controls">
+        <div class="map-btn glass" id="btn-layer" title="Toggle Layer">
+          <i class="fa-solid fa-map"></i>
+        </div>
+        <div class="map-btn glass" id="btn-locate" title="My Location">
+          <i class="fa-solid fa-location-crosshairs"></i>
+        </div>
+        <div class="map-btn glass" id="btn-reset" title="Reset View">
+          <i class="fa-solid fa-compass"></i>
+        </div>
+        <div class="map-btn glass" id="btn-legend" title="Legend">
+          <i class="fa-solid fa-list-ul"></i>
+        </div>
+      </div>
+      <div id="map-legend" class="glass2"></div>
+      <div id="pin-overlay"></div>
+      <div id="pin-sheet">
+        <div class="handle" id="pin-sheet-handle"></div>
+        <div class="pin-card glass2" id="pin-card-content">
+          <img class="pin-card-img" id="pin-img" src="" alt="" />
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              margin-bottom: 6px;
+              flex-wrap: wrap;
+            "
+          >
+            <span class="badge" id="pin-badge"></span
+            ><span
+              style="font-size: 10px; color: var(--text-dim)"
+              id="pin-distance"
+            ></span>
+          </div>
+          <h3 id="pin-name"></h3>
+          <p class="pin-desc" id="pin-desc"></p>
+          <div class="pin-actions">
+            <button class="btn-nav" id="pin-navigate">
+              <i
+                class="fa-solid fa-diamond-turn-right"
+                style="margin-right: 4px"
+              ></i
+              ><span data-i18n="btnNavigate">Navigate</span></button
+            ><button class="btn-save" id="pin-save">
+              <i class="fa-regular fa-bookmark" style="margin-right: 4px"></i
+              ><span data-i18n="btnSave">Save</span>
+            </button>
+          </div>
+          <div
+            class="pin-actions"
+            style="margin-top: 6px"
+            id="pin-call-row"
+            hidden
+          >
+            <button class="btn-call" id="pin-call" style="flex: 1">
+              <i class="fa-solid fa-phone" style="margin-right: 4px"></i
+              ><span data-i18n="btnCall">Call</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="nav-panel">
+        <div id="nav-header" class="glass">
+          <button class="nav-back" id="nav-close">
+            <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <div class="nav-info">
+            <div class="nav-dest" id="nav-dest-name"></div>
+            <div class="nav-dist" id="nav-dest-dist"></div>
+          </div>
+          <div style="text-align: right">
+            <div
+              style="font-size: 18px; font-weight: 900; color: #40e0d0"
+              id="nav-eta"
+            ></div>
+            <div
+              style="font-size: 10px; color: var(--text-dim)"
+              data-i18n="eta"
+            >
+              ETA
+            </div>
+          </div>
+        </div>
+        <div id="nav-map"></div>
+        <div id="nav-bottom" class="glass">
+          <div id="nav-steps"></div>
+          <button id="nav-start-btn" data-i18n="startNav">
+            Start Navigation</button
+          ><button id="nav-cancel-btn" data-i18n="cancelNav">Cancel</button>
+        </div>
+      </div>
+    </section>
 
-  <section id="screen-services" class="screen" aria-label="Services"><div class="svc-header"><h1 data-i18n="servicesTitle">Services</h1></div><div class="svc-tabs"><button class="svc-tab active" data-stab="transport"><i class="fa-solid fa-ship" style="margin-right:3px"></i> <span data-i18n="tabTransport">Transport</span></button><button class="svc-tab" data-stab="stay"><i class="fa-solid fa-bed" style="margin-right:3px"></i> <span data-i18n="tabStay">Stay</span></button><button class="svc-tab" data-stab="food"><i class="fa-solid fa-utensils" style="margin-right:3px"></i> <span data-i18n="tabFood">Culinary</span></button></div><div id="svc-transport"></div><div id="svc-stay" style="display:none"></div><div id="svc-food" style="display:none"></div></section>
+    <!-- ITINERARY SCREEN -->
+    <section id="screen-itinerary" class="screen" aria-label="Itinerary">
+      <div class="itin-header">
+        <h1 data-i18n="itineraryTitle">Trip Planner</h1>
+        <p id="itin-subtitle-text"></p>
+        <div class="itin-actions">
+          <button
+            class="itin-action-btn itin-action-primary"
+            id="btn-recommend"
+          >
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span data-i18n="getRecommendation"
+              >Get Recommendation</span
+            ></button
+          ><button
+            class="itin-action-btn itin-action-secondary"
+            id="btn-create-trip"
+          >
+            <i class="fa-solid fa-plus"></i>
+            <span data-i18n="createTrip">Create Trip</span>
+          </button>
+        </div>
+        <div class="itin-dates" id="itin-dates-container"></div>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div id="budget-widget" class="glass2">
+        <div class="bw-row">
+          <span class="bw-label" data-i18n="activities">Activities</span
+          ><span class="bw-value" id="bw-act">0</span>
+        </div>
+        <div class="bw-row">
+          <span class="bw-label" data-i18n="subtotal">Subtotal</span
+          ><span class="bw-value" id="bw-sub">IDR 0</span>
+        </div>
+        <div
+          style="
+            height: 1px;
+            background: rgba(64, 224, 208, 0.08);
+            margin: 6px 0;
+          "
+        ></div>
+        <div class="bw-row">
+          <span class="bw-label" data-i18n="totalBudget">Total Budget</span
+          ><span class="bw-total" id="bw-total">IDR 0</span>
+        </div>
+        <div class="bw-toggle">
+          <button class="curr-btn active" data-curr="IDR">IDR</button
+          ><button class="curr-btn" data-curr="USD">USD</button>
+        </div>
+      </div>
+      <div id="trip-modal" class="modal">
+        <div class="trip-header">
+          <button class="trip-close" id="trip-close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <h2 data-i18n="tripBuilderTitle">Build Your Trip</h2>
+        </div>
+        <div class="trip-body">
+          <div class="trip-section">
+            <h3 data-i18n="tripInterests">Your Interests</h3>
+            <div class="trip-prefs" id="trip-prefs"></div>
+          </div>
+          <div class="trip-section">
+            <h3 data-i18n="tripDuration">Trip Duration</h3>
+            <div class="trip-days-select" id="trip-days"></div>
+          </div>
+          <div class="trip-section">
+            <h3 data-i18n="tripBudget">Budget Level</h3>
+            <div class="trip-prefs" id="trip-budgets"></div>
+          </div>
+          <button class="trip-generate" id="trip-generate">
+            <i
+              class="fa-solid fa-wand-magic-sparkles"
+              style="margin-right: 6px"
+            ></i
+            ><span data-i18n="generateTrip">Generate My Trip</span>
+          </button>
+          <div class="trip-result" id="trip-result">
+            <div class="trip-result-header glass-warm">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <div>
+                <h4 id="trip-result-title"></h4>
+                <p id="trip-result-sub"></p>
+              </div>
+            </div>
+            <div id="trip-result-timeline"></div>
+            <button class="trip-apply-btn" id="trip-apply">
+              <i class="fa-solid fa-check" style="margin-right: 4px"></i
+              ><span data-i18n="applyTrip">Apply This Trip</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-  <section id="screen-emergency" class="screen" aria-label="Emergency"><div class="emg-hero"><h1 data-i18n="emergencyTitle">Emergency</h1><p style="font-size:12px;color:var(--text-dim);margin-top:4px" data-i18n="emergencySubtitle">Quick access to essential services</p></div><button class="emg-btn-main" id="emg-call"><i class="fa-solid fa-phone-volume"></i> <span data-i18n="emergencyCall">Emergency Call 112</span></button><div class="emg-grid"><div class="emg-card glass2" data-emg="hospital"><i class="fa-solid fa-hospital" style="color:#FF4757"></i><h4 data-i18n="emgHospital">Hospital</h4><p>RSUD Simeulue</p></div><div class="emg-card glass2" data-emg="police"><i class="fa-solid fa-shield-halved" style="color:#6495ED"></i><h4 data-i18n="emgPolice">Police</h4><p>Polres Simeulue</p></div><div class="emg-card glass2" data-emg="fire"><i class="fa-solid fa-fire-extinguisher" style="color:#FF8C42"></i><h4 data-i18n="emgFire">Fire Dept</h4><p>Damkar Sinabang</p></div><div class="emg-card glass2" data-emg="rescue"><i class="fa-solid fa-life-ring" style="color:#40E0D0"></i><h4 data-i18n="emgRescue">SAR</h4><p>Basarnas</p></div></div><div class="info-section"><h3 data-i18n="localInfo">Local Information</h3><div class="info-card glass2" id="info-phrases"></div><div class="info-card glass2" id="info-weather"></div><div class="info-card glass2" id="info-travel"></div><div class="info-card glass2" id="info-essential"></div></div></section>
+    <!-- SERVICES SCREEN -->
+    <section id="screen-services" class="screen" aria-label="Services">
+      <div class="svc-hero">
+        <img
+          src="https://images.unsplash.com/photo-1436491865332-7a61a109c0f2?w=800&h=400&fit=crop"
+          alt="Access"
+        />
+        <div class="svc-hero-overlay">
+          <h1 data-i18n="servicesTitle">Services</h1>
+          <p data-i18n="servicesSubtitle">
+            Your journey to Simeulue starts here
+          </p>
+        </div>
+      </div>
+      <div class="svc-tabs">
+        <button class="svc-tab active" data-stab="transport">
+          <i class="fa-solid fa-ship" style="margin-right: 3px"></i>
+          <span data-i18n="tabTransport">Transport</span></button
+        ><button class="svc-tab" data-stab="stay">
+          <i class="fa-solid fa-bed" style="margin-right: 3px"></i>
+          <span data-i18n="tabStay">Stay</span></button
+        ><button class="svc-tab" data-stab="food">
+          <i class="fa-solid fa-utensils" style="margin-right: 3px"></i>
+          <span data-i18n="tabFood">Culinary</span></button
+        ><button class="svc-tab" data-stab="public">
+          <i class="fa-solid fa-landmark" style="margin-right: 3px"></i>
+          <span data-i18n="tabPublic">Public</span>
+        </button>
+      </div>
+      <div id="svc-transport"></div>
+      <div id="svc-stay" style="display: none"></div>
+      <div id="svc-food" style="display: none"></div>
+      <div id="svc-public" style="display: none"></div>
+    </section>
 
-  <nav id="bottom-nav" aria-label="Main navigation"><div class="nav-item active" data-screen="home"><i class="fa-solid fa-house"></i><span data-i18n="navHome">Home</span></div><div class="nav-item" data-screen="map"><i class="fa-solid fa-map-location-dot"></i><span data-i18n="navMap">Map</span></div><div class="nav-item" data-screen="itinerary"><i class="fa-solid fa-route"></i><span data-i18n="navItinerary">Plan</span></div><div class="nav-item" data-screen="services"><i class="fa-solid fa-bell-concierge"></i><span data-i18n="navServices">Services</span></div><div class="nav-item" data-screen="emergency"><i class="fa-solid fa-kit-medical"></i><span data-i18n="navEmergency">SOS</span></div></nav>
-  <div id="toast" class="glass"></div>
-</div>
+    <!-- EMERGENCY SCREEN -->
+    <section id="screen-emergency" class="screen" aria-label="Emergency">
+      <div class="emg-hero">
+        <h1 data-i18n="emergencyTitle">Emergency</h1>
+        <p
+          style="font-size: 12px; color: var(--text-dim); margin-top: 4px"
+          data-i18n="emergencySubtitle"
+        >
+          Quick access to essential services
+        </p>
+      </div>
+      <button class="emg-btn-main" id="emg-call">
+        <i class="fa-solid fa-phone-volume"></i>
+        <span data-i18n="emergencyCall">Emergency Call 112</span>
+      </button>
+      <div class="emg-grid">
+        <div class="emg-card glass2" data-emg="hospital">
+          <i class="fa-solid fa-hospital" style="color: #ff4757"></i>
+          <h4 data-i18n="emgHospital">Hospital</h4>
+          <p>RSUD Simeulue</p>
+        </div>
+        <div class="emg-card glass2" data-emg="police">
+          <i class="fa-solid fa-shield-halved" style="color: #6495ed"></i>
+          <h4 data-i18n="emgPolice">Police</h4>
+          <p>Polres Simeulue</p>
+        </div>
+        <div class="emg-card glass2" data-emg="fire">
+          <i class="fa-solid fa-fire-extinguisher" style="color: #ff8c42"></i>
+          <h4 data-i18n="emgFire">Fire Dept</h4>
+          <p>Damkar Sinabang</p>
+        </div>
+        <div class="emg-card glass2" data-emg="rescue">
+          <i class="fa-solid fa-life-ring" style="color: #40e0d0"></i>
+          <h4 data-i18n="emgRescue">SAR</h4>
+          <p>Basarnas</p>
+        </div>
+      </div>
+      <div class="info-section">
+        <h3 data-i18n="localInfo">Local Information</h3>
+        <div class="info-card glass2" id="info-phrases"></div>
+        <div class="info-card glass2" id="info-weather"></div>
+        <div class="info-card glass2" id="info-travel"></div>
+        <div class="info-card glass2" id="info-essential"></div>
+      </div>
+    </section>
 
-<script>
-/* ===== GUARANTEED SPLASH FADE ===== */
-(function(){
-  function killSplash(){var s=document.getElementById('splash');if(s){s.classList.add('fade');setTimeout(function(){s.style.display='none'},700)}}
-  setTimeout(killSplash,2200);
-  setTimeout(function(){var s=document.getElementById('splash');if(s){s.style.transition='none';s.style.display='none'}},5000);
-})();
+    <!-- ACCESS SCREEN (NEW) -->
+    <section id="screen-access" class="screen" aria-label="Access">
+      <div class="access-hero">
+        <img
+          src="https://images.unsplash.com/photo-1436491865332-7a61a109c0f2?w=800&h=400&fit=crop"
+          alt="Access"
+        />
+        <div class="access-hero-overlay">
+          <h1 data-i18n="accessTitle">How to Get Here</h1>
+          <p data-i18n="accessSubtitle">Your journey to Simeulue starts here</p>
+        </div>
+      </div>
+      <div class="access-tabs">
+        <button
+          class="access-tab active"
+          data-atab="domestic"
+          data-i18n="accessDomestic"
+        >
+          Domestic</button
+        ><button
+          class="access-tab"
+          data-atab="international"
+          data-i18n="accessInternational"
+        >
+          International</button
+        ><button class="access-tab" data-atab="sea" data-i18n="accessSea">
+          By Sea
+        </button>
+      </div>
+      <div id="access-domestic"></div>
+      <div id="access-international" style="display: none"></div>
+      <div id="access-sea" style="display: none"></div>
+      <div style="height: 20px"></div>
+    </section>
 
-/* ===== I18N ===== */
-var T={
-en:{
-appName:"Simeulue Digital Gateway",
-tagline:"Your Island Adventure Starts Here",
-searchPlaceholder:"Search Simeulue...",
-filterAll:"All",filterTourism:"Tourism",filterAccommodation:"Stay",filterCulinary:"Culinary",filterService:"Services",
-btnNavigate:"Navigate",btnSave:"Save",btnCall:"Call",
-navHome:"Home",navMap:"Map",navItinerary:"Plan",navServices:"Services",navEmergency:"SOS",
-homeTitle:"Simeulue",homeSubtitle:"The Hidden Pearl of the Indian Ocean",
-quickExplore:"Quick Explore",cultureTitle:"Culture & Heritage",foodTitle:"Local Cuisine",triviaTitle:"Island Trivia",
-itineraryTitle:"Trip Planner",itinerarySubtitle:"3 Days in Simeulue",
-activities:"Activities",subtotal:"Subtotal",totalBudget:"Total Budget",
-servicesTitle:"Services",tabTransport:"Transport",tabStay:"Stay",tabFood:"Culinary",
-emergencyTitle:"Emergency",emergencySubtitle:"Quick access to essential services",
-emergencyCall:"Emergency Call 112",emgHospital:"Hospital",emgPolice:"Police",emgFire:"Fire Dept",emgRescue:"SAR",
-localInfo:"Local Information",
-infoPhrasesTitle:"Useful Phrases",
-infoPhrases:"Terima kasih — Thank you | Berapa harga? — How much?\nSelamat pagi — Good morning | Di mana? — Where?",
-infoWeatherTitle:"Current Weather",
-infoWeather:"28\u00B0C — Partly cloudy with light breeze from the Indian Ocean.",
-infoTravelTitle:"Travel Advisory",
-infoTravel:"No active advisories. Register with your embassy before visiting remote areas.",
-infoEssentialTitle:"Essential Info",
-infoEssential:"Timezone: WIB (UTC+7) | Currency: IDR\nElectricity: 220V, Type C/F plugs | Language: Indonesian",
-eta:"ETA",startNav:"Start Navigation",cancelNav:"Cancel",
-free:"Free",perNight:"/night",
-savedToast:"saved to favorites",removedToast:"Removed from favorites",
-callingToast:"Connecting to Emergency Services 112...",locatingToast:"Finding your location...",
-navigatingToast:"Navigating to",callToast:"Calling",
-satelliteView:"Satellite",topoView:"Topographic",
-getRecommendation:"Get Recommendation",createTrip:"Create Trip",
-tripBuilderTitle:"Build Your Trip",tripInterests:"Your Interests",tripDuration:"Trip Duration",tripBudget:"Budget Level",
-generateTrip:"Generate My Trip",applyTrip:"Apply This Trip",
-openHours:"Open Hours",facilities:"Facilities",
-recTourism:"Island Tour",recTourismDesc:"Explore the best tourism spots",
-statPopulation:"Population",statArea:"Area",statVillages:"Villages",
-qExplore:"Explore Map",qExploreD:"Discover the island",
-qTourism:"Tourism",qTourismD:"Beaches & nature",
-qPlan:"Plan Trip",qPlanD:"Build itinerary",
-qCulinary:"Culinary",qCulinaryD:"Local food spots",
-/* Culture items from CSV */
-culture1T:"Smong",culture1D:"Oral knowledge of tsunami mitigation passed down through poetry and folklore.",
-culture2T:"Nandong",culture2D:"Oral poetry or songs containing advice, history, and moral messages, accompanied by violin and drums.",
-culture3T:"Nafi-nafi",culture3D:"A storytelling tradition regarding past experiences, natural phenomena, and the history of Islam.",
-culture4T:"Tari Galombang",culture4D:"A traditional group dance featuring synchronized movements and chanted poetry.",
-culture5T:"Debus",culture5D:"A martial art demonstrating physical invulnerability as a symbol of community resilience.",
-culture6T:"Malaulu",culture6D:"Traditional wedding ceremonies involving unique attire and welcoming dances.",
-/* Heritage items from CSV */
-heritage1T:"Makam Teungku Diujung",heritage1D:"The final resting place of Teungku Khalilullah, the ulama who introduced Islam to Simeulue.",
-heritage2T:"Devayan, Sigulai & Lekon",heritage2D:"Diverse local languages representing the ethnolinguistic richness of the region.",
-heritage3T:"Masjid Agung Tgk. Khalilullah",heritage3D:"A monumental mosque in Sinabang symbolizing spiritual awakening and Islamic activity.",
-heritage4T:"Kerbau Simeulue",heritage4D:"A native buffalo breed known for its small size but superior meat quality and sweet flavor.",
-heritage5T:"Rumah Adat Nanggroe",heritage5D:"Traditional stilt house architecture designed to be disaster-resilient in coastal areas.",
-/* Type labels */
-typeCulture:"Culture",typeHeritage:"Heritage",
-/* Food items from CSV */
-food1N:"Memek",food1D:"A porridge-like dish made from roasted glutinous rice, barangan bananas, coconut milk, sugar, and salt.",
-food2N:"Tabaha",food2D:"A traditional staple food made from sago palm mixed with grated young coconut and roasted.",
-food3N:"Mie Lobster",food3D:"Aceh-style yellow noodles served with whole fresh lobster in a spicy herbal broth.",
-food4N:"Lompong Sagu",food4D:"A sweet cake made from sago flour, kepok bananas, coconut milk, and palm sugar, grilled over embers.",
-food5N:"Tabaha Longon",food5D:"A variation of tabaha mixed with bananas, cooked using steaming or grilling techniques.",
-food6N:"Tabaha Loyang",food6D:"A thin, crispy sago snack cooked until slightly charred, often paired with fish curry.",
-/* Food tags */
-foodTagSpicy:"Spicy",foodTagSweet:"Sweet",foodTagSavory:"Savory",foodTagDrink:"Drink",
-/* Trivia updated with CSV data */
-trivia1T:"Smong Tradition",trivia1D:"Oral tsunami knowledge passed through poetry saved almost all lives during the 2004 disaster.",
-trivia2T:"Three Languages",trivia2D:"Simeulue has three distinct local languages: Devayan, Sigulai, and Lekon.",
-trivia3T:"Kerbau Simeulue",trivia3D:"A native buffalo breed known for small size but superior meat quality and sweet flavor.",
-trivia4T:"Surf Paradise",trivia4D:"The Peak remains one of Indonesia's most consistent surf breaks."
-},
-id:{
-appName:"Gerbang Digital Simeulue",tagline:"Petualangan Pulau Anda Dimulai Di Sini",
-searchPlaceholder:"Cari Simeulue...",
-filterAll:"Semua",filterTourism:"Wisata",filterAccommodation:"Penginapan",filterCulinary:"Kuliner",filterService:"Layanan",
-btnNavigate:"Navigasi",btnSave:"Simpan",btnCall:"Telepon",
-navHome:"Beranda",navMap:"Peta",navItinerary:"Rencana",navServices:"Layanan",navEmergency:"SOS",
-homeTitle:"Simeulue",homeSubtitle:"Mutiara Tersembunyi Samudra Hindia",
-quickExplore:"Jelajahi Cepat",cultureTitle:"Budaya & Warisan",foodTitle:"Kuliner Lokal",triviaTitle:"Fakta Menarik",
-itineraryTitle:"Rencana Perjalanan",itinerarySubtitle:"3 Hari di Simeulue",
-activities:"Aktivitas",subtotal:"Subtotal",totalBudget:"Total Anggaran",
-servicesTitle:"Layanan",tabTransport:"Transportasi",tabStay:"Penginapan",tabFood:"Kuliner",
-emergencyTitle:"Darurat",emergencySubtitle:"Akses cepat ke layanan penting",
-emergencyCall:"Panggilan Darurat 112",emgHospital:"Rumah Sakit",emgPolice:"Kepolisian",emgFire:"Pemadam",emgRescue:"SAR",
-localInfo:"Informasi Lokal",
-infoPhrasesTitle:"Kalimat Berguna",
-infoPhrases:"Terima kasih — Thank you | Berapa harga? — How much?\nSelamat pagi — Good morning | Di mana? — Where?",
-infoWeatherTitle:"Cuaca Saat Ini",
-infoWeather:"28\u00B0C \u2014 Berawan sebagian dengan angin ringan dari Samudra Hindia.",
-infoTravelTitle:"Perjalanan",
-infoTravel:"Tidak ada peringatan aktif. Daftarkan diri di kedutaan sebelum mengunjungi daerah terpencil.",
-infoEssentialTitle:"Info Penting",
-infoEssential:"Zona Waktu: WIB (UTC+7) | Mata Uang: IDR\nListrik: 220V, Colokan Tipe C/F | Bahasa: Indonesia",
-eta:"ETA",startNav:"Mulai Navigasi",cancelNav:"Batal",
-free:"Gratis",perNight:"/malam",
-savedToast:"disimpan ke favorit",removedToast:"Dihapus dari favorit",
-callingToast:"Menghubungi Layanan Darurat 112...",locatingToast:"Mencari lokasi Anda...",
-navigatingToast:"Menavigasi ke",callToast:"Memanggil",
-satelliteView:"Satelit",topoView:"Topografi",
-getRecommendation:"Rekomendasi",createTrip:"Buat Trip",
-tripBuilderTitle:"Buat Trip Anda",tripInterests:"Minat Anda",tripDuration:"Durasi Trip",tripBudget:"Level Anggaran",
-generateTrip:"Buat Trip Saya",applyTrip:"Terapkan Trip Ini",
-openHours:"Jam Buka",facilities:"Fasilitas",
-recTourism:"Tur Pulau",recTourismDesc:"Jelajahi spot wisata terbaik",
-statPopulation:"Penduduk",statArea:"Luas",statVillages:"Desa",
-qExplore:"Lihat Peta",qExploreD:"Jelajahi pulau",
-qTourism:"Wisata",qTourismD:"Pantai & alam",
-qPlan:"Rencana Trip",qPlanD:"Buat itinerari",
-qCulinary:"Kuliner",qCulinaryD:"Tempat makan lokal",
-/* Culture items from CSV */
-culture1T:"Smong",culture1D:"Pengetahuan lisan mitigasi tsunami yang diwariskan melalui puisi dan cerita rakyat.",
-culture2T:"Nandong",culture2D:"Puisi atau lagu lisan berisi nasihat, sejarah, dan pesan moral, diiringi biola dan drum.",
-culture3T:"Nafi-nafi",culture3D:"Tradisi bercerita tentang pengalaman masa lalu, fenomena alam, dan sejarah Islam.",
-culture4T:"Tari Galombang",culture4D:"Tarian tradisional berkelompok dengan gerakan sinkron dan puisi yang dilantunkan.",
-culture5T:"Debus",culture5D:"Seni bela diri yang menunjukkan ketahanan fisik sebagai simbol ketangguhan masyarakat.",
-culture6T:"Malaulu",culture6D:"Upacara pernikahan tradisional dengan pakaian unik dan tarian penyambutan.",
-/* Heritage items from CSV */
-heritage1T:"Makam Teungku Diujung",heritage1D:"Tempat peristirahatan terakhir Teungku Khalilullah, ulama yang memperkenalkan Islam ke Simeulue.",
-heritage2T:"Devayan, Sigulai & Lekon",heritage2D:"Bahasa lokal beragam yang merepresentasikan kekayaan etnolinguistik daerah.",
-heritage3T:"Masjid Agung Tgk. Khalilullah",heritage3D:"Masjid monumental di Sinabang yang melambangkan kebangkitan spiritual dan aktivitas Islam.",
-heritage4T:"Kerbau Simeulue",heritage4D:"Kerbau asli yang terkenal berukuran kecil namun memiliki kualitas daging dan rasa yang unggul.",
-heritage5T:"Rumah Adat Nanggroe",heritage5D:"Arsitektur rumah panggung tradisional yang dirancang tahan bencana di daerah pesisir.",
-/* Type labels */
-typeCulture:"Budaya",typeHeritage:"Warisan",
-/* Food items from CSV */
-food1N:"Memek",food1D:"Hidangan seperti bubur dari campuran beras ketan panggang, pisang barangan, santan, gula, dan garam.",
-food2N:"Tabaha",food2D:"Makanan pokok tradisional dari sagu rumbia yang dicampur kelapa muda parut dan dipanggang.",
-food3N:"Mie Lobster",food3D:"Mie kuning khas Aceh disajikan dengan lobster segar utuh dalam kuah herbal pedas.",
-food4N:"Lompong Sagu",food4D:"Kue manis dari tepung sagu, pisang kepok, santan, dan gula aren, dipanggang di atas bara.",
-food5N:"Tabaha Longon",food5D:"Variasi tabaha yang dicampur pisang dan dimasak dengan teknik kukus atau panggang.",
-food6N:"Tabaha Loyang",food6D:"Camilan sagu tipis dan renyah yang dimasak hingga sedikit gosong, sering disajikan dengan gulai ikan.",
-/* Food tags */
-foodTagSpicy:"Pedas",foodTagSweet:"Manis",foodTagSavory:"Gurih",foodTagDrink:"Minuman",
-/* Trivia updated with CSV data */
-trivia1T:"Tradisi Smong",trivia1D:"Pengetahuan lisan tsunami yang diwariskan melalui puisi menyelamatkan hampir semua jiwa saat bencana 2004.",
-trivia2T:"Tiga Bahasa",trivia2D:"Simeulue memiliki tiga bahasa lokal berbeda: Devayan, Sigulai, dan Lekon.",
-trivia3T:"Kerbau Simeulue",trivia3D:"Kerbau asli yang terkenal kecil namun kualitas daging dan rasanya unggul.",
-trivia4T:"Surga Selancar",trivia4D:"The Peak tetap salah satu ombak paling konsisten di Indonesia."
-}
-};
-var lang='id';
-function t(k){return T[lang][k]||T.en[k]||k}
-function applyLang(){document.querySelectorAll('[data-i18n]').forEach(function(el){var k=el.getAttribute('data-i18n');if(T[lang][k])el.textContent=T[lang][k]});document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el){var k=el.getAttribute('data-i18n-placeholder');if(T[lang][k])el.placeholder=T[lang][k]})}
+    <!-- EMERGENCY ACTION MODAL -->
+    <div class="emg-action-modal modal" id="emg-action-modal">
+      <div class="dm-header">
+        <button class="dm-close" id="emg-action-close">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h2 id="emg-action-title"></h2>
+      </div>
+      <div class="dm-body">
+        <div style="text-align: center; padding: 20px 0">
+          <i id="emg-action-icon" style="font-size: 48px; color: #ff4757"></i>
+          <h3
+            id="emg-action-name"
+            style="
+              font-size: 18px;
+              font-weight: 800;
+              color: var(--text);
+              margin-top: 12px;
+            "
+          ></h3>
+          <p
+            id="emg-action-address"
+            style="font-size: 12px; color: var(--text-dim); margin-top: 4px"
+          ></p>
+          <p
+            id="emg-action-phone"
+            style="
+              font-size: 14px;
+              font-weight: 700;
+              color: #40e0d0;
+              margin-top: 8px;
+            "
+          ></p>
+        </div>
+        <div class="emg-detail-btns">
+          <button class="emg-nav-btn" id="emg-action-nav">
+            <i
+              class="fa-solid fa-diamond-turn-right"
+              style="margin-right: 4px"
+            ></i
+            ><span data-i18n="btnNavigate">Navigate</span></button
+          ><button class="emg-call-btn" id="emg-action-call">
+            <i class="fa-solid fa-phone" style="margin-right: 4px"></i
+            ><span data-i18n="btnCall">Call</span>
+          </button>
+        </div>
+        <div
+          style="margin-top: 16px; padding: 14px; border-radius: var(--radius)"
+          class="glass2"
+          id="emg-action-info"
+        ></div>
+      </div>
+    </div>
 
-/* ===== DATA ===== */
-var USER_LAT=2.4830,USER_LNG=96.3820;
-var locations = [
-  // --- WISATA ---
-  {id:1,lat:2.3876233,lng:96.3360026,type:"tourism",name:{en:"Pantai Busung",id:"Pantai Busung"},desc:{en:"Beautiful sunset spot located near the airport.",id:"Spot sunset yang indah terletak dekat bandara."},img:"https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&h=280&fit=crop",phone:"-"},
-  {id:2,lat:2.5505482,lng:96.3319767,type:"tourism",name:{en:"Pantai Ganting",id:"Pantai Ganting"},desc:{en:"White sand beach with a large parking area.",id:"Pantai pasir putih dengan area parkir luas."},img:"https://images.unsplash.com/photo-1520454974749-611b7248ffdb?w=400&h=280&fit=crop",phone:"-"},
-  {id:3,lat:2.8250701,lng:95.7469546,type:"tourism",name:{en:"Batu Alafan",id:"Batu Alafan"},desc:{en:"Iconic landmark at the western tip of the island.",id:"Marka ikonik di ujung barat pulau."},img:"https://images.unsplash.com/photo-1468413253725-0d5181091126?w=400&h=280&fit=crop",phone:"-"},
-  {id:4,lat:2.6464200,lng:96.3782500,type:"tourism",name:{en:"Pulau Siumat",id:"Pulau Siumat"},desc:{en:"Snorkeling paradise accessible by boat.",id:"Surga snorkeling yang dapat diakses dengan perahu."},img:"https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=280&fit=crop",phone:"-"},
-  {id:5,lat:2.6373115,lng:96.1130545,type:"tourism",name:{en:"Danau Laut Tawar",id:"Danau Laut Tawar"},desc:{en:"Quiet nature tourism spot with freshwater lake.",id:"Spot wisata alam yang tenang dengan danau air tawar."},img:"https://images.unsplash.com/photo-1439405326854-014607f694d7?w=400&h=280&fit=crop",phone:"-"},
-  {id:6,lat:2.3866445,lng:96.3180825,type:"tourism",name:{en:"Pantai Matanurung",id:"Pantai Matanurung"},desc:{en:"Surfing area known as 'The Peak'.",id:"Area selancar yang dikenal sebagai 'The Peak'."},img:"https://images.unsplash.com/photo-1502680390548-bdbac40f0100?w=400&h=280&fit=crop",phone:"-"},
-  {id:7,lat:2.3612839,lng:96.4950496,type:"tourism",name:{en:"Pantai Pasir Tinggi",id:"Pantai Pasir Tinggi"},desc:{en:"Beach with unique coral formations.",id:"Pantai dengan formasi karang yang unik."},img:"https://images.unsplash.com/photo-1473679408190-0693dd22fe6a?w=400&h=280&fit=crop",phone:"-"},
-  {id:8,lat:2.5297222,lng:95.9180556,type:"tourism",name:{en:"Pulau Cut",id:"Pulau Cut"},desc:{en:"Small island with crystal clear water.",id:"Pulau kecil dengan air jernih."},img:"https://images.unsplash.com/photo-1506953823976-52e1fdc0149a?w=400&h=280&fit=crop",phone:"-"},
-  {id:9,lat:2.6860100,lng:95.7805229,type:"tourism",name:{en:"Pantai Along",id:"Pantai Along"},desc:{en:"Good beach for beginner surfing.",id:"Pantai yang bagus untuk selancar pemula."},img:"https://images.unsplash.com/photo-1469796466635-455ede028ca8?w=400&h=280&fit=crop",phone:"-"},
-  {id:10,lat:2.5845948,lng:96.0384240,type:"tourism",name:{en:"Air Terjun Putra Jaya",id:"Air Terjun Putra Jaya"},desc:{en:"Natural waterfall with jungle trekking.",id:"Air terjun alami dengan jalur trekking hutan."},img:"https://images.unsplash.com/photo-1432405972618-c6b0cfba8f7b?w=400&h=280&fit=crop",phone:"-"},
+    <!-- DETAIL MODAL -->
+    <div id="detail-modal" class="modal">
+      <div class="dm-header">
+        <button class="dm-close" id="dm-close">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h2 id="dm-title-bar"></h2>
+      </div>
+      <div class="dm-body" id="dm-body"></div>
+    </div>
 
-  // --- AKOMODASI ---
-  {id:11,lat:2.3852818,lng:96.3190883,type:"accommodation",name:{en:"Simeulue Surflodges",id:"Simeulue Surflodges"},desc:{en:"Surf-focused accommodation near the break.",id:"Penginapan fokus selancar dekat ombak."},img:"https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?w=400&h=280&fit=crop",phone:"+62 852-7441-6026"},
-  {id:12,lat:2.4947835,lng:96.1676082,type:"accommodation",name:{en:"Baturundung Resort",id:"Baturundung Resort"},desc:{en:"Exclusive beach resort.",id:"Resort pantai eksklusif."},img:"https://images.unsplash.com/photo-1540541338287-41700207dee6?w=400&h=280&fit=crop",phone:"+62 812-3683-0380"},
-  {id:13,lat:2.3910301,lng:96.3316283,type:"accommodation",name:{en:"Simeulue Surf Camp",id:"Simeulue Surf Camp"},desc:{en:"Camp-style accommodation for surfers.",id:"Penginapan gaya perkemahan untuk peselancar."},img:"https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&h=280&fit=crop",phone:"+61 421 990 785"},
-  {id:14,lat:2.4324214,lng:96.2602209,type:"accommodation",name:{en:"The Moon Resort",id:"The Moon Resort"},desc:{en:"Seaside wooden bungalow resort.",id:"Resort bungalow kayu tepi laut."},img:"https://images.unsplash.com/photo-1596178060810-72f53ce9a65c?w=400&h=280&fit=crop",phone:"+62 823-6707-4592"},
-  {id:15,lat:2.3861875,lng:96.3201875,type:"accommodation",name:{en:"Dylans Retreat",id:"Dylans Retreat"},desc:{en:"Private retreat area near the surf break.",id:"Area retreat pribadi dekat ombak selancar."},img:"https://images.unsplash.com/photo-1584282912050-7b2b0a7a8d84?w=400&h=280&fit=crop",phone:"-"},
-  {id:16,lat:2.4828000,lng:96.3812000,type:"accommodation",name:{en:"Rancabung Guest House",id:"Rancabung Guest House"},desc:{en:"Economic price guest house in the city.",id:"Rumah tamu harga ekonomis di kota."},img:"https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=400&h=280&fit=crop",phone:"-"},
-  {id:17,lat:2.4605425,lng:96.2210016,type:"accommodation",name:{en:"Aura Surf Resort",id:"Aura Surf Resort"},desc:{en:"Resort focused on surf guests.",id:"Resort yang fokus pada tamu peselancar."},img:"https://images.unsplash.com/photo-1505852673543-703c5afe7f50?w=400&h=280&fit=crop",phone:"-"},
-  {id:18,lat:2.4579453,lng:96.2218230,type:"accommodation",name:{en:"Mahi-Mahi Resort",id:"Mahi-Mahi Resort"},desc:{en:"Eco-friendly concept resort.",id:"Resort dengan konsep ramah lingkungan."},img:"https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=400&h=280&fit=crop",phone:"+62 812-6011-7259"},
-  {id:19,lat:2.4492000,lng:96.2905000,type:"accommodation",name:{en:"Nana's Homestay",id:"Nana's Homestay"},desc:{en:"Budget-friendly homestay for backpackers.",id:"Homestay ramah di kantong untuk backpacker."},img:"https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&h=280&fit=crop",phone:"-"},
-  {id:20,lat:2.4551423,lng:96.3873213,type:"accommodation",name:{en:"Hotel Graha",id:"Hotel Graha"},desc:{en:"Downtown hotel near the harbor.",id:"Hotel di pusat kota dekat pelabuhan."},img:"https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&h=280&fit=crop",phone:"+62 823-7059-1552"},
+    <!-- WEATHER MODAL -->
+    <div id="weather-modal" class="modal">
+      <div class="dm-header">
+        <button class="dm-close" id="weather-close">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h2 data-i18n="weatherForecast">Weather Forecast</h2>
+      </div>
+      <div class="dm-body" id="weather-body"></div>
+    </div>
 
-  // --- KULINER ---
-  {id:21,lat:2.4825000,lng:96.3811000,type:"culinary",name:{en:"RM Ikan Bakar Bang Ajo",id:"RM Ikan Bakar Bang Ajo"},desc:{en:"Fresh fish restaurant. Open 10:00-22:00.",id:"Restoran ikan segar. Buka 10:00-22:00."},img:"https://images.unsplash.com/photo-1534604973900-c43ab4c2e0ab?w=400&h=280&fit=crop",phone:"-"},
-  {id:22,lat:2.4754633,lng:96.3807117,type:"culinary",name:{en:"Aladdin Resto & Cafe",id:"Aladdin Resto & Cafe"},desc:{en:"Various juices and Indonesian menu.",id:"Macam-macam jus dan menu Indonesia."},img:"https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400&h=280&fit=crop",phone:"+62 823-3857-3731"},
-  {id:23,lat:2.5322000,lng:96.2210000,type:"culinary",name:{en:"Warung Rayhan",id:"Warung Rayhan"},desc:{en:"Local cuisine at affordable prices.",id:"Masakan lokal dengan harga terjangkau."},img:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=280&fit=crop",phone:"-"},
-  {id:24,lat:2.4812000,lng:96.3805000,type:"culinary",name:{en:"Ranu Tiptop Resto",id:"Ranu Tiptop Resto"},desc:{en:"Steak & grilled chicken menu.",id:"Menu steak & ayam panggang."},img:"https://images.unsplash.com/photo-1544025162-d76694265947?w=400&h=280&fit=crop",phone:"-"},
-  {id:25,lat:2.4855000,lng:96.3851000,type:"culinary",name:{en:"Pondok Alaina Cafe",id:"Pondok Alaina Cafe"},desc:{en:"Hangout spot with Wifi.",id:"Tempat nongkrong dengan Wifi."},img:"https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=400&h=280&fit=crop",phone:"-"},
-  {id:26,lat:2.4844000,lng:96.3833000,type:"culinary",name:{en:"Waroenk Hasian",id:"Waroenk Hasian"},desc:{en:"Aceh noodles and coffee available.",id:"Mie Aceh dan kopi tersedia."},img:"https://images.unsplash.com/photo-1615297928064-24977384d0da?w=400&h=280&fit=crop",phone:"-"},
-  {id:27,lat:2.4835000,lng:96.3815000,type:"culinary",name:{en:"Corner Cafe",id:"Corner Cafe"},desc:{en:"Filter coffee in the city center.",id:"Kopi filter di pusat kota."},img:"https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=400&h=280&fit=crop",phone:"-"},
-  {id:28,lat:2.4828000,lng:96.3818000,type:"culinary",name:{en:"Kopi Dari Hati",id:"Kopi Dari Hati"},desc:{en:"Modern franchise cafe with indoor AC.",id:"Kafe franchise modern dengan AC indoor."},img:"https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=400&h=280&fit=crop",phone:"-"},
-  {id:29,lat:2.4815000,lng:96.3795000,type:"culinary",name:{en:"RM Sederhana",id:"RM Sederhana"},desc:{en:"Padang rice and fast food.",id:"Nasi Padang dan makanan cepat saji."},img:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=280&fit=crop",phone:"-"},
-  {id:30,lat:2.4809000,lng:96.3782000,type:"culinary",name:{en:"Dapur Mama",id:"Dapur Mama"},desc:{en:"Memek Simeulue and traditional snacks/cakes.",id:"Memek Simeulue dan jajanan/kue tradisional."},img:"https://images.unsplash.com/photo-1551024506-0bccd828d307?w=400&h=280&fit=crop",phone:"-"},
+    <!-- BOOKING MODAL -->
+    <div id="booking-modal" class="modal">
+      <div class="dm-header">
+        <button class="dm-close" id="booking-close">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h2 data-i18n="bookingTitle">Booking</h2>
+      </div>
+      <div class="dm-body" id="booking-body"></div>
+    </div>
 
-  // --- LAYANAN ---
-  {id:31,lat:2.4835000,lng:96.3828000,type:"service",name:{en:"Bank Aceh Syariah",id:"Bank Aceh Syariah"},desc:{en:"24-hour ATM available.",id:"ATM 24 jam tersedia."},img:"https://images.unsplash.com/photo-1550565118-3a14e8d0386f?w=400&h=280&fit=crop",phone:"(0650) 21122"},
-  {id:32,lat:2.4822000,lng:96.3801000,type:"service",name:{en:"Bank Syariah Indonesia",id:"Bank Syariah Indonesia"},desc:{en:"National banking services.",id:"Layanan perbankan nasional."},img:"https://images.unsplash.com/photo-1601597111158-2fcee29ecad5?w=400&h=280&fit=crop",phone:"-"},
-  {id:33,lat:2.4849000,lng:96.3848000,type:"service",name:{en:"ATM BSI SPBU",id:"ATM BSI SPBU"},desc:{en:"Cash withdrawal at gas station area.",id:"Penarikan tunai di area SPBU."},img:"https://images.unsplash.com/photo-1556742044-3c52d6e88c02?w=400&h=280&fit=crop",phone:"-"},
-  {id:34,lat:2.4818000,lng:96.3792000,type:"service",name:{en:"Apotek Kimia Farma",id:"Apotek Kimia Farma"},desc:{en:"Complete pharmacy.",id:"Apotek lengkap."},img:"https://images.unsplash.com/photo-1585435557343-3b092031a831?w=400&h=280&fit=crop",phone:"(0650) 21XXX"},
-  {id:35,lat:2.4092079,lng:96.3291412,type:"service",name:{en:"Bandara Lasikin (LKI)",id:"Bandara Lasikin (LKI)"},desc:{en:"Airport serving Wings Air and Susi Air flights.",id:"Bandara yang melayani penerbangan Wings Air dan Susi Air."},img:"https://images.unsplash.com/photo-1436491865332-7a61a109c0f2?w=400&h=280&fit=crop",phone:"-"},
-  {id:36,lat:2.4563125,lng:96.4033125,type:"service",name:{en:"Pelabuhan Ferry",id:"Pelabuhan Ferry"},desc:{en:"KMP Teluk Sinabang ferry port.",id:"Pelabuhan ferry KMP Teluk Sinabang."},img:"https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=280&fit=crop",phone:"+62 812-6318-9553"},
-  {id:37,lat:2.4848000,lng:96.3847000,type:"service",name:{en:"SPBU Sinabang",id:"SPBU Sinabang"},desc:{en:"Gas station with Pertalite, Biosolar, Dexlite.",id:"SPBU dengan Pertalite, Biosolar, Dexlite."},img:"https://images.unsplash.com/photo-1527034074121-600710abb1ee?w=400&h=280&fit=crop",phone:"-"},
-  {id:38,lat:2.4819000,lng:96.3799000,type:"service",name:{en:"Swalayan Al-Fath",id:"Swalayan Al-Fath"},desc:{en:"Supermarket and stationery shop.",id:"Supermarket dan toko alat tulis."},img:"https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=400&h=280&fit=crop",phone:"-"},
-  {id:39,lat:2.4828000,lng:96.3809000,type:"service",name:{en:"J&T Express",id:"J&T Express"},desc:{en:"Package delivery service. Open 08:00-20:00.",id:"Layanan pengiriman paket. Buka 08:00-20:00."},img:"https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=400&h=280&fit=crop",phone:"-"},
-  {id:40,lat:2.4816000,lng:96.3789000,type:"service",name:{en:"Rental Mobil Simeulue",id:"Rental Mobil Simeulue"},desc:{en:"Car and vehicle rental service.",id:"Layanan sewa mobil dan kendaraan."},img:"https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=400&h=280&fit=crop",phone:"+62 851-5545-9633"}
-];
-
-
-
-var itineraryData={1:[
-{time:"09:00",title:{en:"Arrive at Lasikin Airport",id:"Tiba di Bandara Lasikin"},desc:{en:"Wings Air from Medan. Pick up rental car.",id:"Wings Air dari Medan. Ambil mobil sewaan."},icon:"fa-plane-arrival",cost:0,color:"#6495ED"},
-{time:"10:30",title:{en:"Check in at Hotel Graha",id:"Check in di Hotel Graha"},desc:{en:"Downtown hotel near the harbor.",id:"Hotel di pusat kota dekat pelabuhan."},icon:"fa-car",cost:350000,color:"#6495ED"},
-{time:"12:00",title:{en:"Lunch at RM Ikan Bakar Bang Ajo",id:"Makan Siang di RM Ikan Bakar Bang Ajo"},desc:{en:"Fresh grilled fish by the sea.",id:"Ikan bakar segar di tepi laut."},icon:"fa-utensils",cost:75000,color:"#FF8C42"},
-{time:"14:00",title:{en:"Explore Pantai Busung",id:"Jelajahi Pantai Busung"},desc:{en:"Beautiful sunset spot near the airport.",id:"Spot sunset indah dekat bandara."},icon:"fa-umbrella-beach",cost:0,color:"#40E0D0"},
-{time:"17:30",title:{en:"Sunset at Batu Alafan",id:"Sunset di Batu Alafan"},desc:{en:"Iconic landmark at the western tip.",id:"Marka ikonik di ujung barat."},icon:"fa-sun",cost:0,color:"#FFC107"},
-{time:"19:00",title:{en:"Dinner at Aladdin Resto",id:"Makan Malam di Aladdin Resto"},desc:{en:"Indonesian menu and various juices.",id:"Menu Indonesia dan aneka jus."},icon:"fa-bowl-food",cost:65000,color:"#FF8C42"}
-],2:[
-{time:"06:00",title:{en:"Surf at Pantai Matanurung",id:"Selancar di Pantai Matanurung"},desc:{en:"Ride 'The Peak' surf break.",id:"Bermain ombak di 'The Peak'."},icon:"fa-water",cost:0,color:"#40E0D0"},
-{time:"08:30",title:{en:"Breakfast at Dylans Retreat",id:"Sarapan di Dylans Retreat"},desc:{en:"Private area near the surf break.",id:"Area pribadi dekat ombak selancar."},icon:"fa-mug-hot",cost:45000,color:"#FF8C42"},
-{time:"10:00",title:{en:"Snorkeling at Pulau Siumat",id:"Snorkeling di Pulau Siumat"},desc:{en:"Snorkeling paradise by boat.",id:"Surga snorkeling via perahu."},icon:"fa-water",cost:150000,color:"#2ECC71"},
-{time:"13:00",title:{en:"Lunch at Warung Rayhan",id:"Makan Siang di Warung Rayhan"},desc:{en:"Local cuisine at affordable prices.",id:"Masakan lokal harga terjangkau."},icon:"fa-utensils",cost:40000,color:"#FF8C42"},
-{time:"15:00",title:{en:"Visit Air Terjun Putra Jaya",id:"Kunjungi Air Terjun Putra Jaya"},desc:{en:"Jungle trekking to natural waterfall.",id:"Trekking hutan ke air terjun alami."},icon:"fa-water",cost:0,color:"#2ECC71"},
-{time:"19:00",title:{en:"Coffee at Kopi Dari Hati",id:"Kopi di Kopi Dari Hati"},desc:{en:"Modern franchise cafe with AC.",id:"Kafe franchise modern dengan AC."},icon:"fa-mug-hot",cost:30000,color:"#9B59B6"}
-],3:[
-{time:"08:00",title:{en:"Breakfast at Corner Cafe",id:"Sarapan di Corner Cafe"},desc:{en:"Filter coffee in the city center.",id:"Kopi filter di pusat kota."},icon:"fa-mug-hot",cost:25000,color:"#FF8C42"},
-{time:"09:30",title:{en:"Swalayan Al-Fath Souvenirs",id:"Oleh-oleh Swalayan Al-Fath"},desc:{en:"Supermarket for last-minute shopping.",id:"Supermarket untuk belanja terakhir."},icon:"fa-store",cost:150000,color:"#9B59B6"},
-{time:"11:00",title:{en:"Relax at Pantai Along",id:"Bersantai di Pantai Along"},desc:{en:"Beginner-friendly surf beach.",id:"Pantai selancar ramah pemula."},icon:"fa-umbrella-beach",cost:0,color:"#40E0D0"},
-{time:"13:00",title:{en:"Lunch at Dapur Mama",id:"Makan Siang di Dapur Mama"},desc:{en:"Try Memek Simeulue and traditional cakes.",id:"Coba Memek Simeulue dan kue tradisional."},icon:"fa-utensils",cost:35000,color:"#FF8C42"},
-{time:"14:30",title:{en:"Airport Transfer",id:"Transfer Bandara"},desc:{en:"Drive to Bandara Lasikin.",id:"Berkendara ke Bandara Lasikin."},icon:"fa-car",cost:150000,color:"#6495ED"},
-{time:"16:00",title:{en:"Depart Simeulue",id:"Berangkat dari Simeulue"},desc:{en:"Wings Air to Medan. Terima kasih!",id:"Wings Air ke Medan. Terima kasih!"},icon:"fa-plane-departure",cost:0,color:"#6495ED"}
-]};
-
-var transportOptions=[
-{name:{en:"Bandara Lasikin (LKI)",id:"Bandara Lasikin (LKI)"},icon:"fa-plane",schedule:{en:"Wings Air / Susi Air",id:"Wings Air / Susi Air"},duration:{en:"Flights daily",id:"Penerbangan harian"},price:650000,color:"#6495ED"},
-{name:{en:"Pelabuhan Ferry",id:"Pelabuhan Ferry"},icon:"fa-ship",schedule:{en:"KMP Teluk Sinabang",id:"KMP Teluk Sinabang"},duration:{en:"Schedule varies",id:"Jadwal bervariasi"},price:120000,color:"#40E0D0"},
-{name:{en:"Rental Mobil Simeulue",id:"Rental Mobil Simeulue"},icon:"fa-car-side",schedule:{en:"+62 851-5545-9633",id:"+62 851-5545-9633"},duration:{en:"Per day",id:"Per hari"},price:350000,color:"#FF8C42"}
-];
-
-/* ===== STATE ===== */
-var currentScreen='home',currentFilter='all',currentDay=1,currentCurrency='IDR',currentSvcTab='transport',selectedPin=null;
-var map=null,navMap=null,markers=[],satelliteLayer=null,topoLayer=null,referenceLayer=null,currentLayer='satellite';
-var quickCardBound=false;
-
-function qs(s){return document.querySelector(s)}
-function qsa(s){return document.querySelectorAll(s)}
-function showToast(m){var t=qs('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2500)}
-function fmtCurr(a,c){if(c==='USD')return '$'+(a/15500).toFixed(2);return 'IDR '+a.toLocaleString('id-ID')}
-function haversine(a,b,c,d){var R=6371,dL=(c-a)*Math.PI/180,dN=(d-b)*Math.PI/180,x=Math.sin(dL/2)*Math.sin(dL/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dN/2)*Math.sin(dN/2);return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
-function locN(l){return l.name[lang]||l.name.en}
-function locD(l){return l.desc[lang]||l.desc.en}
-
-/* ===== PIN SHEET CLOSE ===== */
-function closePinSheet(){qs('#pin-sheet').classList.remove('open');qs('#pin-overlay').classList.remove('show')}
-qs('#pin-overlay').addEventListener('click',closePinSheet);
-qs('#pin-sheet-handle').addEventListener('click',closePinSheet);
-(function(){
-  var sheet=qs('#pin-sheet'),startY=0,dragging=false;
-  sheet.addEventListener('touchstart',function(e){startY=e.touches[0].clientY;dragging=true},{passive:true});
-  sheet.addEventListener('touchmove',function(e){if(!dragging)return;var dy=e.touches[0].clientY-startY;if(dy>60){closePinSheet();dragging=false}},{passive:true});
-  sheet.addEventListener('touchend',function(){dragging=false},{passive:true});
-})();
-
-/* ===== LANG ===== */
-qsa('.lang-btn').forEach(function(b){b.addEventListener('click',function(){qsa('.lang-btn').forEach(function(x){x.classList.remove('active')});b.classList.add('active');lang=b.dataset.lang;applyLang();renderHome();renderItinerary();renderServices();renderEmergency();buildTripModal();if(selectedPin)showPinSheet(selectedPin)})});
-
-/* ===== NAV ===== */
-qsa('.nav-item').forEach(function(i){i.addEventListener('click',function(){var s=i.dataset.screen;if(s===currentScreen)return;qsa('.nav-item').forEach(function(n){n.classList.remove('active')});i.classList.add('active');qsa('.screen').forEach(function(x){x.classList.remove('active')});qs('#screen-'+s).classList.add('active');currentScreen=s;closePinSheet();if(s==='map'&&map)setTimeout(function(){map.invalidateSize()},100)})});
-
-/* ===== HOME ===== */
-function renderHome(){
-qs('#home-stats').innerHTML='<div class="stat-card glass2"><div class="stat-val">84K</div><div class="stat-label">'+t('statPopulation')+'</div></div><div class="stat-card glass2"><div class="stat-val">2,051</div><div class="stat-label">'+t('statArea')+' km\u00B2</div></div><div class="stat-card glass2"><div class="stat-val">138</div><div class="stat-label">'+t('statVillages')+'</div></div>';
-qs('#home-quick').innerHTML='<div class="quick-card glass2" data-qs="map"><div class="qc-icon" style="background:rgba(64,224,208,.12);color:#40E0D0"><i class="fa-solid fa-map-location-dot"></i></div><div class="qc-text"><h4>'+t('qExplore')+'</h4><p>'+t('qExploreD')+'</p></div></div><div class="quick-card glass2" data-qs="map-tourism"><div class="qc-icon" style="background:rgba(64,224,208,.12);color:#40E0D0"><i class="fa-solid fa-umbrella-beach"></i></div><div class="qc-text"><h4>'+t('qTourism')+'</h4><p>'+t('qTourismD')+'</p></div></div><div class="quick-card glass2" data-qs="itinerary"><div class="qc-icon" style="background:rgba(255,193,7,.12);color:#FFC107"><i class="fa-solid fa-route"></i></div><div class="qc-text"><h4>'+t('qPlan')+'</h4><p>'+t('qPlanD')+'</p></div></div><div class="quick-card glass2" data-qs="services-food"><div class="qc-icon" style="background:rgba(255,140,66,.12);color:#FF8C42"><i class="fa-solid fa-utensils"></i></div><div class="qc-text"><h4>'+t('qCulinary')+'</h4><p>'+t('qCulinaryD')+'</p></div></div>';
-if(!quickCardBound){quickCardBound=true;qsa('.quick-card').forEach(function(c){c.addEventListener('click',function(){var q=c.dataset.qs;if(q.indexOf('map')===0){qsa('.nav-item').forEach(function(n){n.classList.remove('active')});qsa('.nav-item')[1].classList.add('active');qsa('.screen').forEach(function(x){x.classList.remove('active')});qs('#screen-map').classList.add('active');currentScreen='map';if(map)setTimeout(function(){map.invalidateSize();if(q==='map-tourism'){currentFilter='tourism';updateMarkers();qs('#search-input').value='';qsa('.chip').forEach(function(ch){ch.classList.remove('active')});qsa('.chip')[1].classList.add('active')}},100)}else if(q==='itinerary'){qsa('.nav-item').forEach(function(n){n.classList.remove('active')});qsa('.nav-item')[2].classList.add('active');qsa('.screen').forEach(function(x){x.classList.remove('active')});qs('#screen-itinerary').classList.add('active');currentScreen='itinerary'}else if(q==='services-food'){qsa('.nav-item').forEach(function(n){n.classList.remove('active')});qsa('.nav-item')[3].classList.add('active');qsa('.screen').forEach(function(x){x.classList.remove('active')});qs('#screen-services').classList.add('active');currentScreen='services';currentSvcTab='food';qsa('.svc-tab').forEach(function(tb){tb.classList.remove('active')});qsa('.svc-tab')[2].classList.add('active');['transport','stay','food'].forEach(function(s){qs('#svc-'+s).style.display=s==='food'?'':'none'})}})})}
-
-/* Culture & Heritage cards from CSV data */
-var cultureData=[
-/* Culture items */
-{img:"https://bpbd.salatiga.go.id/wp-content/uploads/2021/01/18128862_605.jpg",title:t('culture1T'),desc:t('culture1D'),type:'culture'},
-{img:"https://1001indonesia.net/asset/2022/11/Nandong-Nyanyian-Tradisional-Masyarakat-Simuelue-1.jpg",title:t('culture2T'),desc:t('culture2D'),type:'culture'},
-{img:"https://i.ibb.co.com/hJ5q27qx/Nafi-nafi.png",title:t('culture3T'),desc:t('culture3D'),type:'culture'},
-{img:"https://i.ibb.co.com/q3nznMwL/tari-galombang.jpg",title:t('culture4T'),desc:t('culture4D'),type:'culture'},
-{img:"https://i.ibb.co.com/sZp3yJZ/debus.jpg",title:t('culture5T'),desc:t('culture5D'),type:'culture'},
-{img:"https://i.ibb.co.com/tMXs450H/malaulu.jpg",title:t('culture6T'),desc:t('culture6D'),type:'culture'},
-/* Heritage items */
-{img:"https://awsimages.detik.net.id/community/media/visual/2019/09/25/a2627ef7-b987-41e1-96b6-06e03d3d7949.jpeg?w=700&q=90",title:t('heritage1T'),desc:t('heritage1D'),type:'heritage'},
-{img:"https://www.kba.one/files/images/20250402-img-20250402-wa0000.jpg",title:t('heritage2T'),desc:t('heritage2D'),type:'heritage'},
-{img:"https://cdn.antaranews.com/cache/1200x800/2022/04/15/masjid_simeulue.jpeg",title:t('heritage3T'),desc:t('heritage3D'),type:'heritage'},
-{img:"https://www.luex.com/cms/fileadmin/_processed_/1/b/csm_simeulue-article_01_b436378703.jpg",title:t('heritage4T'),desc:t('heritage4D'),type:'heritage'},
-{img:"https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&h=280&fit=crop",title:t('heritage5T'),desc:t('heritage5D'),type:'heritage'}
-];
-qs('#home-culture').innerHTML=cultureData.map(function(c){
-  var tagCls=c.type==='heritage'?'card-type-heritage':'card-type-culture';
-  var tagTxt=c.type==='heritage'?t('typeHeritage'):t('typeCulture');
-  return'<div class="culture-card glass2"><img src="'+c.img+'" alt="'+c.title+'" loading="lazy"><div class="culture-card-body"><span class="card-type-tag '+tagCls+'">'+tagTxt+'</span><h4>'+c.title+'</h4><p>'+c.desc+'</p></div></div>'
-}).join('');
-
-/* Food cards from CSV data */
-var foodData=[
-{img:"https://images.unsplash.com/photo-1551024506-0bccd828d307?w=400&h=280&fit=crop",name:t('food1N'),desc:t('food1D'),tag:t('foodTagSweet')},
-{img:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=280&fit=crop",name:t('food2N'),desc:t('food2D'),tag:t('foodTagSavory')},
-{img:"https://images.unsplash.com/photo-1534604973900-c43ab4c2e0ab?w=400&h=280&fit=crop",name:t('food3N'),desc:t('food3D'),tag:t('foodTagSpicy')},
-{img:"https://images.unsplash.com/photo-1551024506-0bccd828d307?w=400&h=280&fit=crop",name:t('food4N'),desc:t('food4D'),tag:t('foodTagSweet')},
-{img:"https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400&h=280&fit=crop",name:t('food5N'),desc:t('food5D'),tag:t('foodTagSavory')},
-{img:"https://images.unsplash.com/photo-1544025162-d76694265947?w=400&h=280&fit=crop",name:t('food6N'),desc:t('food6D'),tag:t('foodTagSavory')}
-];
-qs('#home-food').innerHTML=foodData.map(function(f){return'<div class="food-card glass2"><img src="'+f.img+'" alt="'+f.name+'" loading="lazy"><span class="food-tag">'+f.tag+'</span><div class="food-card-body"><h4>'+f.name+'</h4><p>'+f.desc+'</p></div></div>'}).join('');
-
-/* Trivia updated with CSV data */
-var triviaData=[
-{icon:"fa-shield-halved",color:"#40E0D0",title:t('trivia1T'),desc:t('trivia1D')},
-{icon:"fa-language",color:"#6495ED",title:t('trivia2T'),desc:t('trivia2D')},
-{icon:"fa-paw",color:"#FF8C42",title:t('trivia3T'),desc:t('trivia3D')},
-{icon:"fa-water",color:"#6495ED",title:t('trivia4T'),desc:t('trivia4D')}
-];
-qs('#home-trivia').innerHTML=triviaData.map(function(tr){return'<div class="trivia-item glass2"><div class="trivia-icon" style="background:'+tr.color+'18;color:'+tr.color+'"><i class="fa-solid '+tr.icon+'"></i></div><div class="trivia-text"><h4>'+tr.title+'</h4><p>'+tr.desc+'</p></div></div>'}).join('');
-}
-
-/* ===== MAP ===== */
-function initMap(){
-try{
-map=L.map('map-container',{center:[2.48,96.38],zoom:11,zoomControl:false,attributionControl:true});
-satelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri',maxZoom:18});
-topoLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri',maxZoom:19});
-satelliteLayer.addTo(map);currentLayer='satellite';
-qs('#btn-layer').querySelector('i').className='fa-solid fa-map';
-referenceLayer=L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,opacity:0.9}).addTo(map);
-var uI=L.divIcon({className:'',html:'<div style="width:16px;height:16px;background:#40E0D0;border:3px solid rgba(64,224,208,.3);border-radius:50%;box-shadow:0 0 12px rgba(64,224,208,.4)"></div>',iconSize:[16,16],iconAnchor:[8,8]});
-L.marker([USER_LAT,USER_LNG],{icon:uI,interactive:false}).addTo(map);
-var tI={tourism:'fa-umbrella-beach',accommodation:'fa-bed',culinary:'fa-utensils',service:'fa-building-columns'};
-locations.forEach(function(l){
-var ic=L.divIcon({className:'',html:'<div class="custom-pin pin-'+l.type+'"><i class="fa-solid '+tI[l.type]+'"></i></div>',iconSize:[36,36],iconAnchor:[18,36]});
-var m=L.marker([l.lat,l.lng],{icon:ic}).addTo(map);
-m.on('click',function(){showPinSheet(l)});
-markers.push({marker:m,data:l});
-});
-map.on('click',function(){closePinSheet()});
-}catch(e){console.error('Map init error:',e)}
-}
-function updateMarkers(){if(!map)return;markers.forEach(function(m){var s=currentFilter==='all'||m.data.type===currentFilter;if(s&&!map.hasLayer(m.marker))m.marker.addTo(map);if(!s&&map.hasLayer(m.marker))map.removeLayer(m.marker)})}
-qs('#btn-layer').addEventListener('click',function(){if(!map)return;if(referenceLayer&&map.hasLayer(referenceLayer))map.removeLayer(referenceLayer);if(currentLayer==='satellite'){map.removeLayer(satelliteLayer);topoLayer.addTo(map);currentLayer='topo';qs('#btn-layer').querySelector('i').className='fa-solid fa-satellite';showToast(t('topoView'))}else{map.removeLayer(topoLayer);satelliteLayer.addTo(map);currentLayer='satellite';qs('#btn-layer').querySelector('i').className='fa-solid fa-map';showToast(t('satelliteView'))}referenceLayer.addTo(map)});
-qsa('.chip').forEach(function(c){c.addEventListener('click',function(){qsa('.chip').forEach(function(x){x.classList.remove('active')});c.classList.add('active');currentFilter=c.dataset.filter;qs('#search-input').value='';updateMarkers()})});
-qs('#search-input').addEventListener('input',function(e){var q=e.target.value.toLowerCase().trim();if(!q){currentFilter='all';qsa('.chip').forEach(function(c){c.classList.remove('active')});qsa('.chip')[0].classList.add('active');updateMarkers();return}markers.forEach(function(m){var n=locN(m.data).toLowerCase(),d=locD(m.data).toLowerCase(),ok=n.indexOf(q)!==-1||d.indexOf(q)!==-1;if(ok&&!map.hasLayer(m.marker))m.marker.addTo(map);if(!ok&&map.hasLayer(m.marker))map.removeLayer(m.marker)})});
-qs('#btn-locate').addEventListener('click',function(){if(map)map.flyTo([USER_LAT,USER_LNG],14,{duration:1});showToast(t('locatingToast'))});
-qs('#btn-reset').addEventListener('click',function(){if(map)map.flyTo([2.48,96.38],11,{duration:1});closePinSheet()});
-
-function showPinSheet(loc){selectedPin=loc;if(map)map.flyTo([loc.lat,loc.lng],14,{duration:1});qs('#pin-img').src=loc.img;qs('#pin-img').alt=locN(loc);qs('#pin-name').textContent=locN(loc);qs('#pin-desc').textContent=locD(loc);var dist=haversine(USER_LAT,USER_LNG,loc.lat,loc.lng);qs('#pin-distance').innerHTML='<i class="fa-solid fa-location-dot" style="margin-right:2px"></i>'+dist.toFixed(1)+' km';var b=qs('#pin-badge');b.className='badge badge-'+loc.type;b.textContent=loc.type.charAt(0).toUpperCase()+loc.type.slice(1);var hasPhone=loc.phone&&loc.phone!=='-';qs('#pin-call-row').hidden=!hasPhone;qs('#pin-save').innerHTML='<i class="fa-regular fa-bookmark" style="margin-right:4px"></i>'+t('btnSave');qs('#pin-sheet').classList.add('open');qs('#pin-overlay').classList.add('show')}
-qs('#pin-navigate').addEventListener('click',function(){if(selectedPin)startNavigation(selectedPin)});
-qs('#pin-save').addEventListener('click',function(){var i=this.querySelector('i');if(i.classList.contains('fa-regular')){i.classList.remove('fa-regular');i.classList.add('fa-solid');this.innerHTML='<i class="fa-solid fa-bookmark" style="margin-right:4px"></i>'+t('btnSave');showToast(locN(selectedPin)+' '+t('savedToast'))}else{i.classList.remove('fa-solid');i.classList.add('fa-regular');this.innerHTML='<i class="fa-regular fa-bookmark" style="margin-right:4px"></i>'+t('btnSave');showToast(t('removedToast'))}});
-qs('#pin-call').addEventListener('click',function(){if(selectedPin)showToast(t('callToast')+' '+selectedPin.phone+'...')});
-
-function startNavigation(loc){closePinSheet();var dist=haversine(USER_LAT,USER_LNG,loc.lat,loc.lng),etaMin=Math.round(dist/35*60),etaStr=etaMin<60?etaMin+' min':Math.floor(etaMin/60)+'h '+etaMin%60+'m';qs('#nav-dest-name').textContent=locN(loc);qs('#nav-dest-dist').textContent=dist.toFixed(1)+' km';qs('#nav-eta').textContent=etaStr;var steps=genNavSteps(loc,dist);qs('#nav-steps').innerHTML=steps.map(function(s){return'<div class="nav-step"><div class="step-icon" style="background:'+s.color+'22;color:'+s.color+'"><i class="fa-solid '+s.icon+'"></i></div><div><div class="step-text">'+(s.text[lang]||s.text.en)+'</div><div style="font-size:10px;color:var(--text-dim);margin-top:2px">'+s.dist+'</div></div></div>'}).join('');qs('#nav-panel').classList.add('open');setTimeout(function(){try{if(navMap){navMap.remove();navMap=null}navMap=L.map('nav-map',{center:[USER_LAT,USER_LNG],zoom:12,zoomControl:false,attributionControl:false});L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18}).addTo(navMap);L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,opacity:0.9}).addTo(navMap);var uI=L.divIcon({className:'',html:'<div style="width:14px;height:14px;background:#40E0D0;border:2px solid rgba(64,224,208,.3);border-radius:50%;box-shadow:0 0 8px rgba(64,224,208,.4)"></div>',iconSize:[14,14],iconAnchor:[7,7]});L.marker([USER_LAT,USER_LNG],{icon:uI,interactive:false}).addTo(navMap);var tI={tourism:'fa-umbrella-beach',accommodation:'fa-bed',culinary:'fa-utensils',service:'fa-building-columns'};var dI=L.divIcon({className:'',html:'<div class="custom-pin pin-'+loc.type+'"><i class="fa-solid '+tI[loc.type]+'"></i></div>',iconSize:[36,36],iconAnchor:[18,36]});L.marker([loc.lat,loc.lng],{icon:dI}).addTo(navMap);var pts=genRoutePts(USER_LAT,USER_LNG,loc.lat,loc.lng);L.polyline(pts,{color:'#40E0D0',weight:4,opacity:.8,dashArray:'8,6'}).addTo(navMap);navMap.fitBounds([[USER_LAT,USER_LNG],[loc.lat,loc.lng]],{padding:[40,40]})}catch(e){console.error('Nav map error:',e)}},100)}
-function genRoutePts(a,b,c,d){var p=[],n=8;for(var i=0;i<=n;i++){var f=i/n,la=a+(c-a)*f,lo=b+(d-b)*f,o=Math.sin(f*Math.PI)*0.012*(1+Math.random()*.4);p.push([la+o*Math.cos(f*5),lo+o*Math.sin(f*5)])}return p}
-function genNavSteps(l,d){var sW=l.lng<USER_LNG,sS=l.lat<USER_LAT,dL=sS?(lang==='id'?'Selatan':'South'):(lang==='id'?'Utara':'North'),dO=sW?(lang==='id'?'Barat':'West'):(lang==='id'?'Timur':'East');return[{icon:'fa-location-dot',color:'#40E0D0',text:{en:'Head '+dL+'-'+dO+' on Jalan Utama',id:'Menuju '+dL+'-'+dO+' di Jalan Utama'},dist:(d*.15).toFixed(1)+' km'},{icon:'fa-diamond-turn-right',color:'#6495ED',text:{en:'Turn toward coastal road',id:'Belok ke arah jalan pesisir'},dist:(d*.6).toFixed(1)+' km'},{icon:'fa-flag-checkered',color:'#FFC107',text:{en:'Arrive at '+l.name.en,id:'Tiba di '+(l.name.id||l.name.en)},dist:(d*.25).toFixed(1)+' km'}]}
-qs('#nav-close').addEventListener('click',stopNavigation);qs('#nav-cancel-btn').addEventListener('click',stopNavigation);qs('#nav-start-btn').addEventListener('click',function(){showToast(t('navigatingToast')+' '+(selectedPin?locN(selectedPin):'')+'...')});
-function stopNavigation(){qs('#nav-panel').classList.remove('open');if(navMap){try{navMap.remove()}catch(e){}navMap=null}setTimeout(function(){if(map)map.invalidateSize()},200)}
-
-/* ===== ITINERARY ===== */
-function renderItinerary(){var c=qs('#timeline'),d=itineraryData[currentDay]||[];c.innerHTML=d.map(function(it,i){return'<div class="tl-item" style="animation:fadeUp .35s '+i*.06+'s both"><div class="tl-node" style="background:'+it.color+'18;color:'+it.color+';border:2px solid '+it.color+'40"><i class="fa-solid '+it.icon+'" style="font-size:9px"></i></div><div class="tl-content glass2"><div class="tl-time">'+it.time+'</div><div class="tl-title">'+(it.title[lang]||it.title.en)+'</div><div class="tl-desc">'+(it.desc[lang]||it.desc.en)+'</div>'+(it.cost>0?'<div class="tl-cost">'+fmtCurr(it.cost,currentCurrency)+'</div>':'<div class="tl-cost" style="color:#2ECC71">'+t('free')+'</div>')+'</div></div>'}).join('');updateBudget()}
-function updateBudget(){var total=0,count=0;Object.values(itineraryData).forEach(function(d){d.forEach(function(i){if(i.cost>0){total+=i.cost;count++}})});qs('#bw-act').textContent=count+' '+t('activities').toLowerCase();qs('#bw-sub').textContent=fmtCurr(total,currentCurrency);qs('#bw-total').textContent=fmtCurr(total,currentCurrency)}
-qsa('.itin-date').forEach(function(d){d.addEventListener('click',function(){qsa('.itin-date').forEach(function(x){x.classList.remove('active')});d.classList.add('active');currentDay=parseInt(d.dataset.day);renderItinerary()})});
-qsa('.curr-btn').forEach(function(b){b.addEventListener('click',function(){qsa('.curr-btn').forEach(function(x){x.classList.remove('active')});b.classList.add('active');currentCurrency=b.dataset.curr;renderItinerary();renderServices()})});
-
-/* ===== TRIP BUILDER ===== */
-var interests=[{id:'tourism',icon:'fa-umbrella-beach',label:{en:'Tourism',id:'Wisata'}},{id:'culinary',icon:'fa-utensils',label:{en:'Culinary',id:'Kuliner'}},{id:'nature',icon:'fa-leaf',label:{en:'Nature',id:'Alam'}}];
-var budgets=[{id:'budget',icon:'fa-coins',label:{en:'Budget',id:'Hemat'},maxMeal:40000,maxStay:150000},{id:'mid',icon:'fa-wallet',label:{en:'Mid-Range',id:'Menengah'},maxMeal:80000,maxStay:350000},{id:'luxury',icon:'fa-gem',label:{en:'Comfort',id:'Nyaman'},maxMeal:150000,maxStay:600000}];
-var selectedInterests=[],selectedTripDays=2,selectedBudget='mid',generatedTrip=null;
-function buildTripModal(){qs('#trip-prefs').innerHTML=interests.map(function(i){return'<button class="trip-pref '+(selectedInterests.indexOf(i.id)!==-1?'selected':'')+'" data-interest="'+i.id+'"><i class="fa-solid '+i.icon+'" style="margin-right:4px"></i>'+(i.label[lang]||i.label.en)+'</button>'}).join('');qsa('#trip-prefs .trip-pref').forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.interest,idx=selectedInterests.indexOf(id);if(idx>-1){selectedInterests.splice(idx,1);b.classList.remove('selected')}else{selectedInterests.push(id);b.classList.add('selected')}})});qs('#trip-days').innerHTML=[1,2,3,4,5].map(function(d){return'<button class="trip-day-opt '+(selectedTripDays===d?'selected':'')+'" data-days="'+d+'">'+d+'</button>'}).join('');qsa('#trip-days .trip-day-opt').forEach(function(b){b.addEventListener('click',function(){qsa('#trip-days .trip-day-opt').forEach(function(x){x.classList.remove('selected')});b.classList.add('selected');selectedTripDays=parseInt(b.dataset.days)})});qs('#trip-budgets').innerHTML=budgets.map(function(b){return'<button class="trip-pref '+(selectedBudget===b.id?'selected':'')+'" data-budget="'+b.id+'"><i class="fa-solid '+b.icon+'" style="margin-right:4px"></i>'+(b.label[lang]||b.label.en)+'</button>'}).join('');qsa('#trip-budgets .trip-pref').forEach(function(b){b.addEventListener('click',function(){qsa('#trip-budgets .trip-pref').forEach(function(x){x.classList.remove('selected')});b.classList.add('selected');selectedBudget=b.dataset.budget})})}
-function generateSmartTrip(){var budget=budgets.filter(function(b){return b.id===selectedBudget})[0],days=selectedTripDays,trip={},pool=[];if(selectedInterests.indexOf('tourism')!==-1||selectedInterests.indexOf('nature')!==-1)pool=pool.concat(locations.filter(function(l){return l.type==='tourism'}));if(selectedInterests.indexOf('culinary')!==-1)pool=pool.concat(locations.filter(function(l){return l.type==='culinary'}));var usedPool=pool.length>0?pool:locations.filter(function(l){return l.type==='tourism'||l.type==='culinary'});var mealCost=budget.maxMeal;for(var d=1;d<=days;d++){var items=[];if(d===1){items.push({time:"09:00",title:{en:"Arrive at Bandara Lasikin",id:"Tiba di Bandara Lasikin"},desc:{en:"Welcome to Simeulue!",id:"Selamat datang di Simeulue!"},icon:"fa-plane-arrival",cost:0,color:"#6495ED"});items.push({time:"10:30",title:{en:"Check in at Accommodation",id:"Check in Penginapan"},desc:{en:"Settle in and get ready.",id:"Bersiap dan istirahat."},icon:"fa-car",cost:budget.maxStay,color:"#6495ED"})}var mornAct=usedPool[(d-1)%usedPool.length];if(mornAct){items.push({time:d===1?"12:00":"08:00",title:{en:'Visit '+mornAct.name.en,id:'Kunjungi '+(mornAct.name.id||mornAct.name.en)},desc:{en:mornAct.desc.en,id:mornAct.desc.id||mornAct.desc.en},icon:mornAct.type==='culinary'?'fa-utensils':'fa-umbrella-beach',cost:mornAct.type==='culinary'?Math.round(mealCost*.7):0,color:"#40E0D0"})}items.push({time:"13:00",title:{en:"Lunch at Local Warung",id:"Makan Siang Warung Lokal"},desc:{en:"Authentic Simeulue cuisine.",id:"Masakan Simeulue otentik."},icon:"fa-utensils",cost:Math.round(mealCost*.8),color:"#FF8C42"});var aftAct=usedPool[(d+1)%usedPool.length];if(aftAct&&aftAct.id!==mornAct.id){items.push({time:"15:00",title:{en:'Explore '+aftAct.name.en,id:'Jelajahi '+(aftAct.name.id||aftAct.name.en)},desc:{en:aftAct.desc.en,id:aftAct.desc.id||aftAct.desc.en},icon:'fa-camera',cost:0,color:"#2ECC71"})}items.push({time:"19:00",title:{en:"Dinner",id:"Makan Malam"},desc:{en:"Fresh seafood and local dishes.",id:"Makanan laut segar dan masakan lokal."},icon:"fa-bowl-food",cost:Math.round(mealCost),color:"#FF8C42"});if(d===days){items.push({time:d===1?"16:00":"11:00",title:{en:"Depart Simeulue",id:"Berangkat dari Simeulue"},desc:{en:"Safe travels! Terima kasih!",id:"Selamat jalan! Terima kasih!"},icon:"fa-plane-departure",cost:0,color:"#6495ED"})}trip[d]=items}return trip}
-qs('#btn-recommend').addEventListener('click',function(){selectedInterests=['tourism','nature'];selectedTripDays=3;selectedBudget='mid';buildTripModal();var rec=generateSmartTrip();displayTripResult(rec,t('recTourism'),t('recTourismDesc'));qs('#trip-modal').classList.add('open')});
-qs('#btn-create-trip').addEventListener('click',function(){if(selectedInterests.length===0)selectedInterests=['tourism','culinary'];buildTripModal();qs('#trip-result').classList.remove('show');qs('#trip-modal').classList.add('open')});
-qs('#trip-close').addEventListener('click',function(){qs('#trip-modal').classList.remove('open')});
-qs('#trip-generate').addEventListener('click',function(){if(selectedInterests.length===0){showToast(lang==='id'?'Pilih minimal satu minat':'Select at least one interest');return}generatedTrip=generateSmartTrip();displayTripResult(generatedTrip,t('recTourism'),selectedInterests.map(function(i){var found=interests.filter(function(x){return x.id===i})[0];return found?(found.label[lang]||found.label.en):''}).join(', '))});
-function displayTripResult(trip,title,desc){qs('#trip-result-title').textContent=title;qs('#trip-result-sub').textContent=desc;var html='';Object.keys(trip).forEach(function(day){var items=trip[day];html+='<div style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:#40E0D0;margin-bottom:6px">'+(lang==='id'?'Hari':'Day')+' '+day+'</div>';items.forEach(function(it){html+='<div style="display:flex;gap:8px;margin-bottom:6px;padding-left:8px"><div style="width:4px;background:'+it.color+';border-radius:2px;flex-shrink:0"></div><div><div style="font-size:11px;font-weight:700;color:var(--text)">'+it.time+' \u2014 '+(it.title[lang]||it.title.en)+'</div><div style="font-size:10px;color:var(--text-dim)">'+(it.desc[lang]||it.desc.en)+'</div>'+(it.cost>0?'<div style="font-size:10px;font-weight:700;color:#40E0D0;margin-top:2px">'+fmtCurr(it.cost,currentCurrency)+'</div>':'')+'</div></div>'});html+='</div>'});qs('#trip-result-timeline').innerHTML=html;qs('#trip-result').classList.add('show');generatedTrip=trip}
-qs('#trip-apply').addEventListener('click',function(){if(!generatedTrip)return;Object.keys(generatedTrip).forEach(function(day){itineraryData[parseInt(day)]=generatedTrip[day]});currentDay=1;qsa('.itin-date').forEach(function(d){d.classList.remove('active')});qsa('.itin-date')[0].classList.add('active');renderItinerary();qs('#trip-modal').classList.remove('open');showToast(lang==='id'?'Trip berhasil diterapkan!':'Trip applied successfully!')});
-
-/* ===== SERVICES ===== */
-function renderServices(){
-qs('#svc-transport').innerHTML=transportOptions.map(function(tp){return'<div class="transport-card glass2"><div class="tc-icon" style="background:'+tp.color+'18;color:'+tp.color+'"><i class="fa-solid '+tp.icon+'"></i></div><div class="tc-info"><h4>'+(tp.name[lang]||tp.name.en)+'</h4><div class="tc-schedule"><i class="fa-regular fa-clock" style="margin-right:3px"></i>'+(tp.schedule[lang]||tp.schedule.en)+' \u00B7 '+(tp.duration[lang]||tp.duration.en)+'</div></div><div class="tc-price">'+fmtCurr(tp.price,currentCurrency)+'</div></div>'}).join('');
-var acc=locations.filter(function(l){return l.type==='accommodation'});
-qs('#svc-stay').innerHTML='<div class="svc-grid">'+acc.map(function(a){return'<div class="svc-card glass2"><img class="svc-card-img" src="'+a.img+'" alt="'+locN(a)+'" loading="lazy"><span class="dist-badge"><i class="fa-solid fa-location-dot" style="margin-right:2px"></i>'+haversine(USER_LAT,USER_LNG,a.lat,a.lng).toFixed(1)+' km</span><div class="svc-card-body"><span class="badge badge-accommodation" style="font-size:9px;padding:2px 6px;margin-bottom:4px">'+(lang==='id'?'Penginapan':'Stay')+'</span><h4>'+locN(a)+'</h4><div style="font-size:11px;color:var(--text-dim);margin-top:3px;line-height:1.3">'+locD(a)+'</div></div></div>'}).join('')+'</div>';
-var cul=locations.filter(function(l){return l.type==='culinary'});
-qs('#svc-food').innerHTML='<div class="svc-grid">'+cul.map(function(c){return'<div class="svc-card glass2"><img class="svc-card-img" src="'+c.img+'" alt="'+locN(c)+'" loading="lazy"><span class="dist-badge"><i class="fa-solid fa-location-dot" style="margin-right:2px"></i>'+haversine(USER_LAT,USER_LNG,c.lat,c.lng).toFixed(1)+' km</span><div class="svc-card-body"><span class="badge badge-culinary" style="font-size:9px;padding:2px 6px;margin-bottom:4px">'+(lang==='id'?'Kuliner':'Culinary')+'</span><h4>'+locN(c)+'</h4><div style="font-size:11px;color:var(--text-dim);margin-top:3px;line-height:1.3">'+locD(c)+'</div></div></div>'}).join('')+'</div>';
-}
-qsa('.svc-tab').forEach(function(tab){tab.addEventListener('click',function(){qsa('.svc-tab').forEach(function(tp){tp.classList.remove('active')});tab.classList.add('active');currentSvcTab=tab.dataset.stab;['transport','stay','food'].forEach(function(s){qs('#svc-'+s).style.display=s===currentSvcTab?'':'none'})})});
-
-/* ===== EMERGENCY ===== */
-function renderEmergency(){qs('#info-phrases').innerHTML='<h4><i class="fa-solid fa-language" style="color:#40E0D0;margin-right:5px"></i>'+t('infoPhrasesTitle')+'</h4><p>'+t('infoPhrases').replace(/\n/g,'<br>')+'</p>';qs('#info-weather').innerHTML='<h4><i class="fa-solid fa-cloud-sun" style="color:#FFC107;margin-right:5px"></i>'+t('infoWeatherTitle')+'</h4><p>'+t('infoWeather')+'</p>';qs('#info-travel').innerHTML='<h4><i class="fa-solid fa-passport" style="color:#6495ED;margin-right:5px"></i>'+t('infoTravelTitle')+'</h4><p>'+t('infoTravel')+'</p>';qs('#info-essential').innerHTML='<h4><i class="fa-solid fa-plug" style="color:#40E0D0;margin-right:5px"></i>'+t('infoEssentialTitle')+'</h4><p>'+t('infoEssential').replace(/\n/g,'<br>')+'</p>'}
-qs('#emg-call').addEventListener('click',function(){showToast(t('callingToast'))});
-qsa('.emg-card').forEach(function(c){c.addEventListener('click',function(){var n={hospital:'RSUD Simeulue',police:'Polres Simeulue',fire:'Damkar Sinabang',rescue:'Basarnas SAR'};showToast(t('callToast')+' '+n[c.dataset.emg]+'...')})});
-
-/* ===== INIT ===== */
-function init(){
-try{renderHome()}catch(e){console.error('Home render error:',e)}
-try{initMap()}catch(e){console.error('Map init error:',e)}
-try{renderItinerary()}catch(e){console.error('Itinerary error:',e)}
-try{renderServices()}catch(e){console.error('Services error:',e)}
-try{renderEmergency()}catch(e){console.error('Emergency error:',e)}
-try{buildTripModal()}catch(e){console.error('Trip modal error:',e)}
-try{applyLang()}catch(e){console.error('Lang error:',e)}
-try{var uc=function(){var n=new Date();qs('#clock').textContent=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')};uc();setInterval(uc,30000)}catch(e){console.error('Clock error:',e)}
-}
-init();
-</script>
-</body>
+    <nav id="bottom-nav" aria-label="Main navigation">
+      <div class="nav-item active" data-screen="home">
+        <i class="fa-solid fa-house"></i><span data-i18n="navHome">Home</span>
+      </div>
+      <div class="nav-item" data-screen="map">
+        <i class="fa-solid fa-map-location-dot"></i
+        ><span data-i18n="navMap">Map</span>
+      </div>
+      <div class="nav-item" data-screen="itinerary">
+        <i class="fa-solid fa-route"></i
+        ><span data-i18n="navItinerary">Plan</span>
+      </div>
+      <div class="nav-item" data-screen="services">
+        <i class="fa-solid fa-bell-concierge"></i
+        ><span data-i18n="navServices">Services</span>
+      </div>
+      <div class="nav-item" data-screen="emergency">
+        <i class="fa-solid fa-kit-medical"></i
+        ><span data-i18n="navEmergency">SOS</span>
+      </div>
+      <div class="nav-item" data-screen="access">
+        <i class="fa-solid fa-plane"></i
+        ><span data-i18n="navAccess">Access</span>
+      </div>
+    </nav>
+    <div id="toast" class="glass"></div>
+    <script src="script.js"></script>
+  </body>
 </html>
