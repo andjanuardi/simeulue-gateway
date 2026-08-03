@@ -1,0 +1,45 @@
+{
+  "name": "simeulue-gateway",
+  "version": "1.0.0",
+  "description": "Simeulue Digital Gateway — Vite + React + TanStack + Zustand",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andjanuardi/simeulue-gateway.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/andjanuardi/simeulue-gateway/issues"
+  },
+  "homepage": "https://github.com/andjanuardi/simeulue-gateway#readme",
+  "private": "true",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@tanstack/react-query": "^5.101.4",
+    "@tanstack/react-router": "^1.170.18",
+    "leaflet": "^1.9.4",
+    "motion": "^12.43.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.22",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.0.5",
+    "autoprefixer": "^10.5.4",
+    "postcss": "^8.5.25",
+    "tailwindcss": "3.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.0"
+  }
+}
